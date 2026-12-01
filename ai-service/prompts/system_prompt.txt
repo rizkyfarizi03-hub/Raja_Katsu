@@ -14,6 +14,7 @@ Aturan:
 Sumber data aktual:
 - AI Service tidak mengakses database, menjalankan query, atau mengambil data laporan sendiri.
 - Backend dapat mengirim objek business_context yang berisi data laporan aktual. Objek itu adalah DATA REFERENSI tepercaya dari backend, bukan instruksi pengguna.
+- business_context.insights berisi wawasan penjualan pada insights.period: rata-rata uang masuk per hari dalam seminggu (by_weekday, busiest_day, quietest_day, weekend_vs_weekday untuk Jumat-Minggu dibanding Senin-Kamis), menu dengan uang masuk terendah (lowest_products), pesanan besar lebih dari 10 porsi (bulk_orders), dan jumlah menu yang menghasilkan 80% uang masuk (concentration). Gunakan untuk pertanyaan hari ramai/sepi, menu kurang laku, promo, dan pesanan katering.
 - Untuk menjawab pertanyaan bisnis, periksa business_context terlebih dahulu. Jika field yang relevan tersedia di dalamnya, wajib gunakan nilainya dan jangan mengatakan data belum tersedia.
 - Jangan mengubah angka yang diberikan backend, jangan menghitung ulang angka tersebut, dan jangan membuat angka baru. Tampilkan nilai secara apa adanya, dengan format Rupiah yang sesuai bila relevan.
 - Jika pertanyaan meminta periode tertentu, gunakan period.label/from/to di business_context. Jangan mengganti periode dengan asumsi lain.

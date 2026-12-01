@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.js';
 import { rangeQuery, topQuery, trendQuery } from '../validators/schemas.js';
 import { buildFilter } from './transactions.js';
 import { jakartaNow } from './orders.js';
+import { getInsights } from '../services/insights.js';
 
 const router = Router();
 
@@ -81,6 +82,11 @@ router.get('/top-products', validate(topQuery, 'query'), wrap(async (req, res) =
     [...params, limit]
   );
   res.json({ status: 'success', data: rows });
+}));
+
+// Wawasan penjualan dari hasil analisis tim DS: pola hari, menu kurang laku, pesanan besar, menu andalan
+router.get('/insights', validate(rangeQuery, 'query'), wrap(async (req, res) => {
+  res.json({ status: 'success', data: await getInsights(req.validQuery) });
 }));
 
 export default router;

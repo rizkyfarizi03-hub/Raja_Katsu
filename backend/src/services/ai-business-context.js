@@ -1,5 +1,6 @@
 import { query } from '../db.js';
 import { AppError } from '../middleware/error.js';
+import { getInsights } from './insights.js';
 
 const METHODS = ['Cash', 'QRIS', 'Transfer'];
 const MONTHS = {
@@ -8,7 +9,7 @@ const MONTHS = {
   september: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12,
 };
 const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini)\b/i;
+const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa)\b/i;
 const EXPLICIT_RANGE = /(\d{4}-\d{2}-\d{2})\s+(?:sampai|hingga|s\/d|s\.d\.|to)\s+(\d{4}-\d{2}-\d{2})/i;
 const SINGLE_ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const SINGLE_LOCAL_DATE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/;
@@ -137,6 +138,11 @@ export const buildAiBusinessContext = async (question) => {
     ),
   ]);
 
+  // Pola hari butuh beberapa minggu data: periode pendek diganti 90 hari terakhir
+  const pendek = (new Date(period.to) - new Date(period.from)) / 86400000 < 27;
+  const insightPeriod = pendek ? { label: '90 hari terakhir', from: shiftDate(clock.today, -89), to: clock.today } : period;
+  const insights = { period: insightPeriod, ...(await getInsights({ from: insightPeriod.from, to: insightPeriod.to })) };
+
   const totals = summaryResult.rows[0];
   const revenue = number(totals.revenue);
   const cost = number(totals.cost);
@@ -174,6 +180,8 @@ export const buildAiBusinessContext = async (question) => {
       'GET /api/v1/reports/summary',
       'GET /api/v1/reports/top-products',
       'GET /api/v1/reports/by-payment',
+      'GET /api/v1/reports/insights',
     ],
+    insights,
   };
 };

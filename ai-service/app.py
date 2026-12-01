@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from google import genai
@@ -86,6 +86,8 @@ class BusinessContext(BaseModel):
     top_products: list[ProductSales] = Field(max_length=5)
     by_payment: list[PaymentSales] = Field(max_length=3)
     sources: list[str] = Field(max_length=5)
+    # Wawasan penjualan (pola hari, menu kurang laku, pesanan besar, menu andalan) dari GET /reports/insights
+    insights: dict[str, Any] | None = None
 
 
 class ChatRequest(BaseModel):

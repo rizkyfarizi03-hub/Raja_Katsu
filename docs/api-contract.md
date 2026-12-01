@@ -205,6 +205,7 @@ Semua menerima `from` dan `to` (opsional).
 | GET | `/reports/by-category` | admin | Per kategori |
 | GET | `/reports/by-payment` | admin | Per cara bayar |
 | GET | `/reports/top-products` | admin | `?limit=5`. Menu terlaris menurut jumlah terjual |
+| GET | `/reports/insights` | admin | `?from&to`. Wawasan penjualan dari analisis tim DS: rata-rata uang masuk per hari dalam seminggu (`by_weekday`, `busiest_day`, `quietest_day`, `weekend_vs_weekday` Jumat–Minggu vs Senin–Kamis), 3 menu uang masuk terendah (`lowest_products`), pesanan besar >10 porsi (`bulk_orders`), jumlah menu penghasil 80% uang masuk (`concentration`). Ikut dikirim ke asisten AI sebagai `business_context.insights` |
 
 `transactions` = jumlah baris (satu per menu), `orders` = jumlah pesanan.
 

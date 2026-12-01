@@ -7,6 +7,7 @@ import { addDays, angka, bulanTahun, CARA_BAYAR, eachDay, hariTanggal, isoDate, 
 import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segmented } from '../components/ui';
 import RincianPesanan from '../components/RincianPesanan';
 import { TombolAsisten } from '../components/Asisten';
+import WawasanPenjualan from '../components/Wawasan';
 
 const MODE = [
   { value: 'hari', label: 'Hari' },
@@ -18,6 +19,7 @@ const MODE = [
 const WARNA_BAYAR = { Cash: 'bg-saus', QRIS: 'bg-panko', Transfer: 'bg-daun' };
 
 function Grafik({ data, sorot, judul }) {
+  const [pilih, setPilih] = useState(null); // batang yang sedang disorot kursor / disentuh
   const max = Math.max(...data.map((d) => d.revenue), 1);
   const total = data.reduce((s, d) => s + d.revenue, 0);
   const rapat = data.length > 10;
@@ -27,11 +29,27 @@ function Grafik({ data, sorot, judul }) {
         <h2 className="text-[17px] font-bold">{judul}</h2>
         <p className="text-sm font-medium text-saus-2">Total {rupiah(total)}</p>
       </div>
-      <div className={`flex h-48 items-end sm:h-[200px] ${rapat ? 'gap-1' : 'gap-2 sm:gap-3'}`} role="img" aria-label={`${judul}, total ${rupiah(total)}`}>
-        {data.map((d) => {
+      <div
+        className={`flex h-48 items-end sm:h-[200px] ${rapat ? 'gap-1' : 'gap-2 sm:gap-3'}`}
+        aria-label={`${judul}, total ${rupiah(total)}`}
+        onMouseLeave={() => setPilih(null)}
+      >
+        {data.map((d, i) => {
           const aktif = d.date === sorot;
+          const tampil = pilih === i;
+          // Kotak info di ujung kiri/kanan menempel ke tepi supaya tidak terpotong
+          const posisi = i < 2 ? 'left-0' : i > data.length - 3 ? 'right-0' : 'left-1/2 -translate-x-1/2';
           return (
-            <div key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5" title={`${tanggal(d.date)}: ${rupiah(d.revenue)}`}>
+            <button
+              type="button"
+              key={d.date}
+              className="flex h-full min-w-0 flex-1 cursor-default flex-col items-center gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saus"
+              aria-label={`${tanggal(d.date)}: ${rupiah(d.revenue)}`}
+              onMouseEnter={() => setPilih(i)}
+              onFocus={() => setPilih(i)}
+              onBlur={() => setPilih(null)}
+              onClick={() => setPilih(tampil ? null : i)}
+            >
               {/* Area batang: label angka menempel di atas batang */}
               <div className="flex w-full flex-1 flex-col items-center justify-end gap-1.5">
                 {!rapat && (
@@ -40,14 +58,21 @@ function Grafik({ data, sorot, judul }) {
                   </span>
                 )}
                 <div
-                  className={`w-full ${d.revenue ? 'rounded-[10px]' : 'rounded-full'} ${aktif && d.revenue ? 'bg-saus' : d.revenue ? 'bg-panko' : 'bg-garis'}`}
+                  className={`relative w-full ${d.revenue ? 'rounded-[10px]' : 'rounded-full'} ${tampil || (aktif && d.revenue) ? 'bg-saus' : d.revenue ? 'bg-panko' : 'bg-garis'}`}
                   style={{ height: d.revenue ? `max(6px, calc(${(d.revenue / max) * 100}% - 22px))` : 4 }}
-                />
+                >
+                  {tampil && (
+                    <span className={`pointer-events-none absolute bottom-full z-10 mb-2 whitespace-nowrap rounded-lg bg-saus px-3 py-1.5 text-left text-nasi shadow-lg ${posisi}`}>
+                      <span className="block text-xs">{tanggal(d.date)}</span>
+                      <span className="block text-sm font-bold">{d.revenue ? rupiah(d.revenue) : 'Belum ada penjualan'}</span>
+                    </span>
+                  )}
+                </div>
               </div>
-              <span className={`truncate text-[11px] sm:text-[13px] ${aktif ? 'font-bold' : 'font-medium text-saus-2'}`}>
+              <span className={`truncate text-[11px] sm:text-[13px] ${aktif || tampil ? 'font-bold' : 'font-medium text-saus-2'}`}>
                 {rapat ? Number(d.date.slice(8)) : d.date === isoDate() ? 'Hari ini' : namaHari(d.date)}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -205,7 +230,7 @@ export default function Beranda() {
                       <li key={m.product_id} className="flex items-center gap-3">
                         <FotoMenu name={m.product_name} src={photoUrl(m.product_id, m.photo_version)} className="h-11 w-11 shrink-0 rounded-xl text-sm" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold leading-snug">{m.product_name}</span>
+                          <span className="line-clamp-2 font-semibold leading-snug">{m.product_name}</span>
                           <span className="block text-[13px] text-saus-3">{angka(m.units_sold)} porsi</span>
                         </span>
                         <span className="font-bold">{rupiah(m.revenue)}</span>
@@ -242,6 +267,8 @@ export default function Beranda() {
               </div>
             </>
           )}
+
+          <WawasanPenjualan />
         </div>
       )}
 
