@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field
@@ -115,7 +115,18 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Raja Katsu AI Service", lifespan=lifespan)
 
 
-@app.post("/", response_model=ChatResponse)
+def cek_kunci(authorization: str | None = Header(default=None)) -> None:
+    # Saat online, hanya backend Raja Katsu yang boleh memakai layanan ini (kuota Gemini tidak dipakai orang lain).
+    if settings.service_key and authorization != f"Bearer {settings.service_key}":
+        raise HTTPException(status_code=401, detail="Kunci layanan AI tidak valid.")
+
+
+@app.get("/health")
+async def health() -> dict[str, bool]:
+    return {"ok": True}
+
+
+@app.post("/", response_model=ChatResponse, dependencies=[Depends(cek_kunci)])
 async def chat(payload: ChatRequest) -> ChatResponse:
     client = app.state.gemini
     if client is None:

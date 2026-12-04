@@ -40,8 +40,26 @@ const ADMIN = [
     langkah: [
       'Pilih Hari, Minggu, atau Bulan, lalu pilih tanggalnya.',
       'Uang masuk adalah total penjualan. Modal menu terjual adalah modal dari porsi yang laku.',
-      'Laba kotor adalah uang masuk dikurangi modal menu. Gaji, listrik, gas, dan sewa belum dikurangi.',
+      'Laba kotor adalah uang masuk dikurangi modal menu.',
+      'Laba bersih adalah laba kotor dikurangi pengeluaran (gaji, listrik, gas, sewa). Laba bersih tampil saat memilih Bulan.',
       'Garis berwarna di bawah uang masuk menunjukkan berapa yang tunai dan berapa yang masuk rekening.',
+    ],
+  },
+  {
+    judul: 'Mencatat pengeluaran',
+    langkah: [
+      'Buka Pengeluaran (di HP: Lainnya, lalu Pengeluaran), tekan Catat pengeluaran.',
+      'Isi tanggal bayar, pilih jenisnya, lalu isi jumlahnya.',
+      'Gaji dan sewa boleh dicatat sekali sebulan dengan totalnya. Gas, listrik, dan biaya lain boleh dicatat tiap kali bayar.',
+      'Salah isi? Tekan baris pengeluarannya untuk mengubah atau menghapus.',
+    ],
+  },
+  {
+    judul: 'Mengunduh laporan',
+    langkah: [
+      'Di Beranda, pilih Hari, Minggu, atau Bulan, lalu pilih tanggalnya.',
+      'Tekan Unduh laporan. File Excel berisi ringkasan, uang masuk per hari, per menu, per cara bayar, dan daftar pengeluaran.',
+      'File bisa dibuka di Excel atau Google Sheets, lalu dicetak atau dikirim.',
     ],
   },
   {

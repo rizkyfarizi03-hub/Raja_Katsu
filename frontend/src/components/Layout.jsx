@@ -11,6 +11,7 @@ export const MENU = {
     { to: '/penjualan', label: 'Catat Penjualan', pendek: 'Jual', icon: 'cart' },
     { to: '/riwayat', label: 'Riwayat', pendek: 'Riwayat', icon: 'history' },
     { to: '/menu', label: 'Menu & Harga', pendek: 'Menu', icon: 'box' },
+    { to: '/pengeluaran', label: 'Pengeluaran', icon: 'wallet', lainnya: true },
     { to: '/pengguna', label: 'Pengguna', icon: 'user', lainnya: true },
   ],
   kasir: [
@@ -25,7 +26,7 @@ export function Logo({ small }) {
   return (
     <span className="flex items-center gap-2.5">
       <img src="/logo-raja-katsu.svg" alt="" className={small ? 'h-8 w-8' : 'h-9 w-9'} />
-      <span className={`font-display font-black text-nasi ${small ? 'text-lg' : 'text-xl'}`}>Raja Katsu</span>
+      <span className={`whitespace-nowrap font-display font-black text-nasi ${small ? 'text-lg' : 'text-xl'}`}>Raja Katsu</span>
     </span>
   );
 }
@@ -85,7 +86,7 @@ function TombolAkun({ user, onKeluar }) {
         aria-haspopup="menu"
       >
         <Avatar name={user.name} />
-        <span>
+        <span className="hidden 2xl:block">
           <span className="block text-sm font-semibold leading-tight text-nasi">{user.name.split(' ')[0]}</span>
           <span className="block text-xs font-medium leading-tight text-garis">{PERAN[user.role]}</span>
         </span>
@@ -111,13 +112,13 @@ export default function Layout() {
 
   useEffect(() => { setLembar(false); }, [pathname]);
   // Halaman yang dibuka dari Lainnya tetap menandai Lainnya di menu bawah
-  const aktifBawah = (m, isActive) => isActive || (m.to === '/lainnya' && ['/pengguna', '/bantuan'].includes(pathname));
+  const aktifBawah = (m, isActive) => isActive || (m.to === '/lainnya' && ['/pengeluaran', '/pengguna', '/bantuan'].includes(pathname));
 
   return (
     <AsistenProvider>
     <div className="min-h-screen">
       {/* Bilah atas (laptop) */}
-      <header className="sticky top-0 z-30 hidden h-[100px] items-center gap-8 bg-saus px-10 lg:flex">
+      <header className="sticky top-0 z-30 hidden h-[100px] items-center gap-5 bg-saus px-6 lg:flex xl:gap-8 xl:px-10">
         <Link to={user.role === 'admin' ? '/' : '/penjualan'} aria-label="Raja Katsu, ke halaman awal"><Logo /></Link>
         <nav className="flex h-full items-stretch gap-1" aria-label="Menu utama">
           {atas.map((m) => (
@@ -126,14 +127,14 @@ export default function Layout() {
               to={m.to}
               end={m.to === '/'}
               className={({ isActive }) =>
-                `group flex flex-col justify-center border-b-4 px-3.5 pt-1 text-[15px] ${
+                `group flex flex-col justify-center whitespace-nowrap border-b-4 px-2.5 pt-1 text-[15px] xl:px-3.5 ${
                   isActive ? 'border-panko font-bold text-nasi' : 'border-transparent font-medium text-garis hover:text-nasi'
                 }`
               }
             >
               {({ isActive }) => (
                 <span className="flex items-center gap-2">
-                  <Icon name={m.icon} className={isActive ? 'text-panko' : ''} /> {m.label}
+                  <Icon name={m.icon} className={`hidden 2xl:block ${isActive ? 'text-panko' : ''}`} /> {m.label}
                 </span>
               )}
             </NavLink>

@@ -135,3 +135,17 @@ export const askSchema = Joi.object({
     'string.max': 'Pertanyaan maksimal 500 huruf.',
   }),
 });
+
+export const EXPENSE_CATEGORIES = ['Gaji', 'Listrik', 'Gas', 'Sewa', 'Bahan', 'Lainnya'];
+
+export const expenseSchema = Joi.object({
+  date: date.required().messages({ 'any.required': 'Tanggal wajib diisi.', 'string.empty': 'Tanggal wajib diisi.' }),
+  category: Joi.string().valid(...EXPENSE_CATEGORIES).required().messages({
+    'any.required': 'Jenis pengeluaran wajib dipilih.', 'any.only': 'Jenis pengeluaran tidak dikenal.',
+  }),
+  amount: Joi.number().integer().min(1).max(1000000000).required().messages({
+    'any.required': 'Jumlah wajib diisi.', 'number.base': 'Jumlah harus berupa angka.',
+    'number.min': 'Jumlah harus lebih dari 0.', 'number.max': 'Jumlah terlalu besar.',
+  }),
+  note: Joi.string().trim().max(200).allow('', null).messages({ 'string.max': 'Catatan maksimal 200 karakter.' }),
+});

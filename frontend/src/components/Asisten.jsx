@@ -72,7 +72,7 @@ function PanelAsisten({ onClose }) {
     setTeks('');
     setPesan((p) => [...p, { id: `sementara-${Date.now()}`, role: 'user', content: pertanyaan }]);
     try {
-      const { data } = await api.post('/ai/chat', { question: pertanyaan }, { timeout: 30000 });
+      const { data } = await api.post('/ai/chat', { question: pertanyaan }, { timeout: 90000 });
       setPesan((p) => [...p.filter((m) => !String(m.id).startsWith('sementara-')), ...data.data.messages]);
       setTersambung(data.data.connected);
     } catch (err) {

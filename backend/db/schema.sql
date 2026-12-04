@@ -95,3 +95,17 @@ CREATE TABLE IF NOT EXISTS ai_history (
   created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_ai_history_user ON ai_history (user_id, created_at);
+
+-- Pengeluaran usaha di luar modal menu (gaji, listrik, gas, sewa, dll). Khusus admin.
+-- Bisa dicatat tiap kali bayar atau sekali sebulan (total). Dipakai untuk menghitung laba bersih.
+CREATE TABLE IF NOT EXISTS expenses (
+  id         SERIAL PRIMARY KEY,
+  date       DATE         NOT NULL,
+  category   VARCHAR(20)  NOT NULL CHECK (category IN ('Gaji', 'Listrik', 'Gas', 'Sewa', 'Bahan', 'Lainnya')),
+  amount     INTEGER      NOT NULL CHECK (amount > 0),
+  note       VARCHAR(200),
+  created_by INTEGER      REFERENCES users(id),
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses (date);

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import api, { photoUrl } from '../lib/api';
+import toast from 'react-hot-toast';
+import api, { errorMessage, photoUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
 import { addDays, angka, bulanTahun, CARA_BAYAR, eachDay, hariTanggal, isoDate, jam, monthRange, namaHari, rupiah, sapaan, singkat, tanggal, tanggalPendek } from '../lib/format';
-import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segmented } from '../components/ui';
+import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segmented, Spinner } from '../components/ui';
 import RincianPesanan from '../components/RincianPesanan';
 import { TombolAsisten } from '../components/Asisten';
 import WawasanPenjualan from '../components/Wawasan';
@@ -119,6 +120,26 @@ export default function Beranda() {
     };
   }, [mode, date]);
 
+  // Unduh laporan Excel untuk periode yang sedang dilihat
+  const [mengunduh, setMengunduh] = useState(false);
+  const unduhLaporan = async () => {
+    setMengunduh(true);
+    try {
+      const res = await api.get('/reports/export', { params: range, responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `laporan_raja_katsu_${range.from}_${range.to}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Laporan Excel diunduh');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setMengunduh(false);
+    }
+  };
+
   const periode =
     mode === 'hari' ? (date === today ? 'hari ini' : tanggal(date)) : mode === 'minggu' ? '7 hari terakhir' : bulanTahun(date);
   const d = dash.data;
@@ -150,6 +171,10 @@ export default function Beranda() {
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Segmented options={MODE} value={mode} onChange={setMode} />
           {pilihTanggal}
+          <button className="chip gap-2 px-3.5" onClick={unduhLaporan} disabled={mengunduh} aria-label={`Unduh laporan ${periode} (Excel)`}>
+            {mengunduh ? <Spinner /> : <Icon name="download" size={18} />}
+            <span className="hidden sm:inline">{mengunduh ? 'Menyiapkan...' : 'Unduh laporan'}</span>
+          </button>
           <TombolAsisten className="ml-1 hidden sm:inline-flex" />
           <Link to="/penjualan" className="btn-primary hidden sm:inline-flex">
             <Icon name="cart" /> Catat penjualan
@@ -195,17 +220,42 @@ export default function Beranda() {
               )}
             </div>
 
-            {/* Hitungan laba kotor */}
+            {/* Hitungan laba: laba kotor, pengeluaran, dan laba bersih (penuh di tampilan Bulan) */}
             <div className="card p-5 sm:p-7">
               <h2 className="mb-2 text-[15px] text-saus-2">Hitungan laba {periode}</h2>
               <BarisLaba label="Uang masuk">{rupiah(d.summary.revenue)}</BarisLaba>
               <BarisLaba label="Modal menu terjual">− {rupiah(d.summary.cost)}</BarisLaba>
               <div className="my-2 border-t-2 border-saus" />
-              <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-                <span className="text-[17px] font-bold text-daun">Laba kotor</span>
-                <span className="font-display text-[36px] font-black leading-none text-daun sm:text-[40px]">{rupiah(d.summary.profit)}</span>
-              </p>
-              <p className="mt-2 text-[13px] text-saus-2">Belum dikurangi gaji, listrik, gas, dan sewa.</p>
+              {mode === 'bulan' ? (
+                <>
+                  <BarisLaba label={<span className="font-bold text-daun">Laba kotor</span>}>{rupiah(d.summary.profit)}</BarisLaba>
+                  <BarisLaba label={<Link to="/pengeluaran" className="tautan">Pengeluaran</Link>}>− {rupiah(d.summary.expenses)}</BarisLaba>
+                  <div className="my-2 border-t-2 border-saus" />
+                  <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+                    <span className={`text-[17px] font-bold ${d.summary.net_profit < 0 ? 'text-ume' : 'text-daun'}`}>{d.summary.net_profit < 0 ? 'Rugi bersih' : 'Laba bersih'}</span>
+                    <span className={`font-display text-[36px] font-black leading-none sm:text-[40px] ${d.summary.net_profit < 0 ? 'text-ume' : 'text-daun'}`}>
+                      {rupiah(Math.abs(d.summary.net_profit))}
+                    </span>
+                  </p>
+                  <p className="mt-2 text-[13px] text-saus-2">
+                    {d.summary.expenses
+                      ? 'Laba kotor dikurangi gaji, listrik, gas, sewa, dan biaya lain yang dicatat di Pengeluaran.'
+                      : <>Belum ada pengeluaran tercatat bulan ini. Catat gaji, listrik, gas, dan sewa di <Link to="/pengeluaran" className="tautan">Pengeluaran</Link>.</>}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+                    <span className="text-[17px] font-bold text-daun">Laba kotor</span>
+                    <span className="font-display text-[36px] font-black leading-none text-daun sm:text-[40px]">{rupiah(d.summary.profit)}</span>
+                  </p>
+                  <BarisLaba label={<Link to="/pengeluaran" className="tautan">Pengeluaran {periode}</Link>}>− {rupiah(d.summary.expenses)}</BarisLaba>
+                  <p className="mt-2 text-[13px] text-saus-2">
+                    Laba bersih dihitung per bulan, karena gaji dan sewa biasanya dibayar sebulan sekali.{' '}
+                    <button className="tautan cursor-pointer" onClick={() => setMode('bulan')}>Lihat per bulan</button>
+                  </p>
+                </>
+              )}
             </div>
           </div>
 

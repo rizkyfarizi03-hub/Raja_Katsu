@@ -7,6 +7,7 @@ import orderRoutes from './routes/orders.js';
 import userRoutes from './routes/users.js';
 import reportRoutes from './routes/reports.js';
 import aiRoutes from './routes/ai.js';
+import expenseRoutes from './routes/expenses.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
@@ -26,6 +27,7 @@ app.use('/api/v1/orders', requireAuth, orderRoutes);
 app.use('/api/v1/users', requireAuth, requireRole('admin'), userRoutes);
 app.use('/api/v1/transactions', requireAuth, requireRole('admin'), transactionRoutes);
 app.use('/api/v1/reports', requireAuth, reportRoutes);
+app.use('/api/v1/expenses', requireAuth, requireRole('admin'), expenseRoutes);
 app.use('/api/v1/ai', requireAuth, requireRole('admin'), aiRoutes);
 
 app.use(notFound);

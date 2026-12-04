@@ -11,6 +11,8 @@ load_dotenv()
 class Settings:
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    # Kunci bersama dengan backend (AI_API_KEY). Kalau diisi, permintaan tanpa kunci ini ditolak.
+    service_key: str | None = os.getenv("AI_SERVICE_KEY")
 
 
 settings = Settings()

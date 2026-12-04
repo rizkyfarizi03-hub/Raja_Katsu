@@ -11,7 +11,8 @@ export const setToken = (token) => {
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1',
-  timeout: 15000,
+  // Server gratis (Render) tidur saat sepi dan butuh ±1 menit untuk bangun, jadi batas tunggunya dibuat longgar.
+  timeout: 60000,
 });
 
 api.interceptors.request.use((config) => {
@@ -36,7 +37,7 @@ api.interceptors.response.use(
 export const errorMessage = (err) => {
   if (err.response?.data?.errors?.length) return err.response.data.errors.map((e) => e.message).join(' ');
   if (err.response?.data?.message) return err.response.data.message;
-  if (err.code === 'ECONNABORTED') return 'Server terlalu lama merespons. Coba lagi.';
+  if (err.code === 'ECONNABORTED') return 'Server terlalu lama merespons. Kalau baru dibuka, server mungkin sedang bangun. Tunggu sebentar lalu coba lagi.';
   if (!err.response) return 'Tidak bisa terhubung ke server. Periksa koneksi internet.';
   return 'Terjadi kesalahan. Coba lagi.';
 };

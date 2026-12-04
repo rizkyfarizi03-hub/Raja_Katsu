@@ -14,11 +14,12 @@ raja-katsu/
 
 1. **Pencatatan penjualan**: dipandu 3 langkah (pilih menu, cek pesanan, simpan), dengan cara
    bayar, hitung kembalian, dan layar konfirmasi "Penjualan tersimpan".
-2. **Ringkasan keuangan (Beranda)**: uang masuk, modal menu terjual, laba kotor, rekap per cara
-   bayar, grafik harian, dan menu terlaris, per hari, minggu, atau bulan.
+2. **Ringkasan keuangan (Beranda)**: uang masuk, modal menu terjual, laba kotor, pengeluaran, laba
+   bersih (per bulan), rekap per cara bayar, grafik harian, menu terlaris, dan wawasan penjualan
+   dari hasil analisis tim Data Science, per hari, minggu, atau bulan. Laporan bisa diunduh sebagai Excel.
 
-Pendukung: riwayat penjualan dengan rincian dan pembatalan, kelola menu dan harga, kelola pengguna,
-halaman bantuan, unduh CSV.
+Pendukung: pencatatan pengeluaran (gaji, listrik, gas, sewa), riwayat penjualan dengan rincian dan
+pembatalan, kelola menu dan harga, kelola pengguna, halaman bantuan, unduh CSV.
 
 ### Peran pengguna
 
@@ -84,6 +85,7 @@ Konfigurasi alamat AI Service di `backend/.env`:
 ```
 AI_API_URL=http://127.0.0.1:8001/
 AI_TIMEOUT_MS=20000
+AI_API_KEY=          # sama dengan AI_SERVICE_KEY di ai-service/.env
 ```
 
 Riwayat percakapan disimpan di tabel `ai_history` (jalankan `npm run db:schema` sekali untuk membuat tabelnya). Konfigurasi dan cara menjalankan AI Service dijelaskan di [`docs/chatbot-ai-service.md`](docs/chatbot-ai-service.md); kontrak request/response ada di [`docs/api-contract.md`](docs/api-contract.md#asisten-ai-khusus-admin).
@@ -91,7 +93,7 @@ Riwayat percakapan disimpan di tabel `ai_history` (jalankan `npm run db:schema` 
 ## Database
 
 Skema ada di `backend/db/schema.sql`: tabel `users` (dengan peran), `products`, `product_photos`,
-`transactions`.
+`transactions`, `expenses` (pengeluaran), dan `ai_history`.
 
 `npm run db:schema` dan `npm run db:seed` aman dijalankan ulang. Kalau `schema.sql` berubah,
 jalankan `npm run db:schema` lagi untuk memperbarui database yang sudah ada.
@@ -115,10 +117,15 @@ Raja Katsu, dan nama produknya belum menu Raja Katsu.
 | Bagian | Layanan | Catatan |
 |---|---|---|
 | Database | Neon | Salin connection string ke `DATABASE_URL`, `DATABASE_SSL=true` |
-| Backend | Render (Web Service) | Root `backend`, build `npm install`, start `npm start`, isi semua variabel `.env`. Jalankan `npm run db:schema` dan `npm run db:seed` sekali |
-| Frontend | Netlify atau Cloudflare Pages | Root `frontend`, build `npm run build`, folder hasil `dist`, isi `VITE_API_URL` dengan alamat backend |
+| AI Service | Render (Web Service) | Root `ai-service`, runtime Python, build `pip install -r requirements.txt`, start `uvicorn app:app --host 0.0.0.0 --port $PORT`, health check `/health`. Isi `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_SERVICE_KEY` |
+| Backend | Render (Web Service) | Root `backend`, build `npm install`, start `npm start`, health check `/api/v1/health`. Isi variabel sesuai `backend/.env.example`; `AI_API_URL` = alamat AI Service, `AI_API_KEY` = sama dengan `AI_SERVICE_KEY`, `AI_TIMEOUT_MS=60000` |
+| Frontend | Netlify | Base directory `frontend`, build `npm run build`, publish `dist`, isi `VITE_API_URL` dengan alamat backend + `/api/v1` |
 
 Setelah frontend punya alamat, isi `CORS_ORIGIN` di backend dengan alamat itu.
+Layanan gratis Render tidur setelah sekitar 15 menit tidak dipakai, jadi permintaan pertama bisa butuh sekitar satu menit.
+
+Contoh semua variabel ada di `backend/.env.example`, `frontend/.env.example`, dan `ai-service/.env.example`.
+Nilai asli (password database, API key, JWT secret) hanya diisi di pengaturan layanan hosting, tidak pernah di repository.
 
 ## Dokumentasi API
 

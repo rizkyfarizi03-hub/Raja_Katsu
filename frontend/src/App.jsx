@@ -8,6 +8,7 @@ import Penjualan from './pages/Penjualan';
 import Riwayat from './pages/Riwayat';
 import Produk from './pages/Produk';
 import Pengguna from './pages/Pengguna';
+import Pengeluaran from './pages/Pengeluaran';
 import Bantuan from './pages/Bantuan';
 import Lainnya from './pages/Lainnya';
 
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="penjualan" element={<Penjualan />} />
         <Route path="riwayat" element={<Riwayat />} />
         <Route path="menu" element={<Admin><Produk /></Admin>} />
+        <Route path="pengeluaran" element={<Admin><Pengeluaran /></Admin>} />
         <Route path="pengguna" element={<Admin><Pengguna /></Admin>} />
         <Route path="bantuan" element={<Bantuan />} />
         <Route path="lainnya" element={<Lainnya />} />

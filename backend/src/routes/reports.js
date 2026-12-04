@@ -7,6 +7,8 @@ import { rangeQuery, topQuery, trendQuery } from '../validators/schemas.js';
 import { buildFilter } from './transactions.js';
 import { jakartaNow } from './orders.js';
 import { getInsights } from '../services/insights.js';
+import { totalExpenses } from './expenses.js';
+import { buildReportWorkbook } from '../services/laporan-excel.js';
 
 const router = Router();
 
@@ -47,6 +49,9 @@ router.get('/summary', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   const { where, params } = buildFilter(req.validQuery);
   const { rows: [s] } = await query(`SELECT ${SUMS} ${FROM} ${where}`, params);
   s.margin_percent = s.revenue ? Math.round((s.profit / s.revenue) * 1000) / 10 : 0;
+  // Laba bersih = laba kotor dikurangi pengeluaran (gaji, listrik, gas, sewa, dll) pada tanggal yang sama
+  s.expenses = await totalExpenses(req.validQuery);
+  s.net_profit = s.profit - s.expenses;
   res.json({ status: 'success', data: s });
 }));
 
@@ -87,6 +92,15 @@ router.get('/top-products', validate(topQuery, 'query'), wrap(async (req, res) =
 // Wawasan penjualan dari hasil analisis tim DS: pola hari, menu kurang laku, pesanan besar, menu andalan
 router.get('/insights', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   res.json({ status: 'success', data: await getInsights(req.validQuery) });
+}));
+
+// Laporan Excel untuk pemilik: ringkasan, per hari, per menu, per cara bayar, pengeluaran
+router.get('/export', validate(rangeQuery, 'query'), wrap(async (req, res) => {
+  const { from, to } = req.validQuery;
+  const buffer = await buildReportWorkbook({ from, to });
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="laporan_raja_katsu_${from || 'awal'}_${to || 'akhir'}.xlsx"`);
+  res.send(Buffer.from(buffer));
 }));
 
 export default router;

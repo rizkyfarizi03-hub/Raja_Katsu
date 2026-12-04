@@ -200,7 +200,8 @@ Semua menerima `from` dan `to` (opsional).
 | Method | Endpoint | Peran | Keterangan |
 |---|---|---|---|
 | GET | `/reports/recap-today` | semua | Rekap hari ini untuk tutup kasir: `{ date, revenue, orders, by_payment: [{ payment_method, revenue, orders }] }` |
-| GET | `/reports/summary` | admin | `{ revenue, cost, profit, units_sold, transactions, orders, margin_percent }` |
+| GET | `/reports/summary` | admin | `{ revenue, cost, profit, units_sold, transactions, orders, margin_percent, expenses, net_profit }`. `expenses` = total pengeluaran pada rentang tanggal, `net_profit` = `profit - expenses` |
+| GET | `/reports/export` | admin | `?from&to`. File Excel (.xlsx) berisi sheet Ringkasan, Per hari, Per menu, Per cara bayar, Pengeluaran |
 | GET | `/reports/trend` | admin | `?group=day` atau `month`. Daftar `{ period, revenue, cost, profit, units_sold, transactions, orders }` |
 | GET | `/reports/by-category` | admin | Per kategori |
 | GET | `/reports/by-payment` | admin | Per cara bayar |
@@ -208,6 +209,15 @@ Semua menerima `from` dan `to` (opsional).
 | GET | `/reports/insights` | admin | `?from&to`. Wawasan penjualan dari analisis tim DS: rata-rata uang masuk per hari dalam seminggu (`by_weekday`, `busiest_day`, `quietest_day`, `weekend_vs_weekday` Jumat–Minggu vs Senin–Kamis), 3 menu uang masuk terendah (`lowest_products`), pesanan besar >10 porsi (`bulk_orders`), jumlah menu penghasil 80% uang masuk (`concentration`). Ikut dikirim ke asisten AI sebagai `business_context.insights` |
 
 `transactions` = jumlah baris (satu per menu), `orders` = jumlah pesanan.
+
+### Pengeluaran (khusus admin)
+
+| Method | Endpoint | Akses | Keterangan |
+|---|---|---|---|
+| GET | `/expenses` | admin | `?from&to`. Daftar pengeluaran terbaru dulu. `meta: { total, by_category: [{ category, amount }] }` |
+| POST | `/expenses` | admin | Body `{ date, category, amount, note? }`. `category`: `Gaji`, `Listrik`, `Gas`, `Sewa`, `Bahan`, `Lainnya`. `amount` > 0 |
+| PUT | `/expenses/:id` | admin | Body sama dengan POST |
+| DELETE | `/expenses/:id` | admin | Menghapus satu pengeluaran |
 
 ### Asisten AI (khusus admin)
 
