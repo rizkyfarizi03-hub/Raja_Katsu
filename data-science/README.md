@@ -11,6 +11,7 @@ Hasil analisis data (EDA) oleh tim Data Science ABK Capstone:
 |---|---|
 | `EDA_Transaksi_Catering_Revisi.ipynb` | Notebook analisis: data wrangling, analisis, temuan, dan rekomendasi |
 | `RingkasanEDA.xlsx` | Ringkasan hasil analisis dalam bentuk tabel, siap dipakai di Excel atau Power BI. Panduan tiap sheet ada di sheet `Cara_Pakai` |
+| `menu_data.csv`, `menu_data.json` | Daftar 55 menu Raja Katsu (kategori, varian, ukuran, harga) dari foto menu. Dipakai notebook untuk mencocokkan nama, kategori, dan harga di data transaksi |
 
 ## Pertanyaan bisnis (smart question)
 
@@ -46,7 +47,7 @@ Temuan tambahan dan rekomendasi lengkap ada di bagian akhir notebook.
 
 2. Notebook membutuhkan dua file data di folder yang sama dengan notebook:
    - `TransaksiCateringData_clean.csv` – salin dari `backend/data/TransaksiCateringData_clean.csv`
-   - `menu_data.csv` – data menu dari tim DS (belum ada di repo)
+   - `menu_data.csv` – sudah ada di folder ini
 
 3. Buka notebook lalu jalankan semua sel:
 

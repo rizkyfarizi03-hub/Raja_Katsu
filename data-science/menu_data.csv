@@ -1,0 +1,56 @@
+﻿id,kategori,tipe,item,varian,ukuran,jumlah_porsi,harga_idr,is_paket,harga_per_pcs_idr,deskripsi
+M001,Coffee,minuman,Dalgona Coffee,Standar,,1,8000,False,8000,Dalgona Coffee (Coffee) harganya Rp8.000.
+M002,Coffee,minuman,Good Day,Original,,1,6000,False,6000,Good Day varian Original (Coffee) harganya Rp6.000.
+M003,Coffee,minuman,Good Day,Milky,,1,8000,False,8000,Good Day varian Milky (Coffee) harganya Rp8.000.
+M004,Non Coffee,minuman,Milo,Original,,1,6000,False,6000,Milo varian Original (Non Coffee) harganya Rp6.000.
+M005,Non Coffee,minuman,Milo,Milky,,1,8000,False,8000,Milo varian Milky (Non Coffee) harganya Rp8.000.
+M006,Non Coffee,minuman,Milo,Cheese,,1,8000,False,8000,Milo varian Cheese (Non Coffee) harganya Rp8.000.
+M007,Non Coffee,minuman,Chocolatos,Original,,1,6000,False,6000,Chocolatos varian Original (Non Coffee) harganya Rp6.000.
+M008,Non Coffee,minuman,Chocolatos,Milky,,1,8000,False,8000,Chocolatos varian Milky (Non Coffee) harganya Rp8.000.
+M009,Non Coffee,minuman,Chocolatos,Cheese,,1,8000,False,8000,Chocolatos varian Cheese (Non Coffee) harganya Rp8.000.
+M010,Non Coffee,minuman,Bengbeng,Original,,1,6000,False,6000,Bengbeng varian Original (Non Coffee) harganya Rp6.000.
+M011,Non Coffee,minuman,Bengbeng,Milky,,1,8000,False,8000,Bengbeng varian Milky (Non Coffee) harganya Rp8.000.
+M012,Non Coffee,minuman,Bengbeng,Cheese,,1,8000,False,8000,Bengbeng varian Cheese (Non Coffee) harganya Rp8.000.
+M013,Non Coffee,minuman,Ovaltine,Original,,1,6000,False,6000,Ovaltine varian Original (Non Coffee) harganya Rp6.000.
+M014,Non Coffee,minuman,Ovaltine,Milky,,1,8000,False,8000,Ovaltine varian Milky (Non Coffee) harganya Rp8.000.
+M015,Non Coffee,minuman,Ovaltine,Cheese,,1,8000,False,8000,Ovaltine varian Cheese (Non Coffee) harganya Rp8.000.
+M016,Non Coffee,minuman,Matcha,Original,,1,6000,False,6000,Matcha varian Original (Non Coffee) harganya Rp6.000.
+M017,Non Coffee,minuman,Matcha,Milky,,1,8000,False,8000,Matcha varian Milky (Non Coffee) harganya Rp8.000.
+M018,Non Coffee,minuman,Matcha,Cheese,,1,8000,False,8000,Matcha varian Cheese (Non Coffee) harganya Rp8.000.
+M019,Nutrisari,minuman,Nutrisari,Original,,1,5000,False,5000,Nutrisari varian Original (Nutrisari) harganya Rp5.000.
+M020,Nutrisari,minuman,Nutrisari,Milky,,1,8000,False,8000,Nutrisari varian Milky (Nutrisari) harganya Rp8.000.
+M021,Nutrisari,minuman,Nutrisari,Sparkling,,1,7000,False,7000,Nutrisari varian Sparkling (Nutrisari) harganya Rp7.000.
+M022,Magic Water,minuman,Magic Water,Standar,,1,6000,False,6000,Magic Water (Magic Water) harganya Rp6.000.
+M023,Tea,minuman,Teh Tarik,Original,,1,6000,False,6000,Teh Tarik varian Original (Tea) harganya Rp6.000.
+M024,Tea,minuman,Teh Tarik,Milky,,1,8000,False,8000,Teh Tarik varian Milky (Tea) harganya Rp8.000.
+M025,Tea,minuman,Teh Tarik,Cheese,,1,8000,False,8000,Teh Tarik varian Cheese (Tea) harganya Rp8.000.
+M026,Tea,minuman,Lecy Tea,Original,,1,7000,False,7000,Lecy Tea varian Original (Tea) harganya Rp7.000.
+M027,Tea,minuman,Lecy Tea,Milky,,1,8000,False,8000,Lecy Tea varian Milky (Tea) harganya Rp8.000.
+M028,Tea,minuman,Lemon Tea,Original,,1,7000,False,7000,Lemon Tea varian Original (Tea) harganya Rp7.000.
+M029,Tea,minuman,Lemon Tea,Milky,,1,8000,False,8000,Lemon Tea varian Milky (Tea) harganya Rp8.000.
+M030,Tea,minuman,Thai Tea,Milky,,1,8000,False,8000,Thai Tea varian Milky (Tea) harganya Rp8.000.
+M031,Tea,minuman,Thai Tea,Cheese,,1,8000,False,8000,Thai Tea varian Cheese (Tea) harganya Rp8.000.
+M032,Tea,minuman,Green Tea Jasmin,Original,,1,7000,False,7000,Green Tea Jasmin varian Original (Tea) harganya Rp7.000.
+M033,Pop Ice,minuman,Pop Ice,Original,,1,5000,False,5000,Pop Ice varian Original (Pop Ice) harganya Rp5.000.
+M034,Pop Ice,minuman,Pop Ice,Milky,,1,8000,False,8000,Pop Ice varian Milky (Pop Ice) harganya Rp8.000.
+M035,Pop Ice,minuman,Pop Ice,Cheese,,1,8000,False,8000,Pop Ice varian Cheese (Pop Ice) harganya Rp8.000.
+M036,Pop Ice,minuman,Pink Lava,Original,,1,8000,False,8000,Pink Lava varian Original (Pop Ice) harganya Rp8.000.
+M037,Yogurt,minuman,Yogurt Mangga,Standar,,1,8000,False,8000,Yogurt Mangga (Yogurt) harganya Rp8.000.
+M038,Yogurt,minuman,Yogurt Lychee,Standar,,1,8000,False,8000,Yogurt Lychee (Yogurt) harganya Rp8.000.
+M039,Yogurt,minuman,Yogurt Stroberi,Standar,,1,8000,False,8000,Yogurt Stroberi (Yogurt) harganya Rp8.000.
+M040,Float,minuman,Milo,Float,,1,8000,False,8000,Milo varian Float (Float) harganya Rp8.000.
+M041,Float,minuman,Matcha,Float,,1,8000,False,8000,Matcha varian Float (Float) harganya Rp8.000.
+M042,Float,minuman,Chocolatos,Float,,1,8000,False,8000,Chocolatos varian Float (Float) harganya Rp8.000.
+M043,Float,minuman,Bengbeng,Float,,1,8000,False,8000,Bengbeng varian Float (Float) harganya Rp8.000.
+M044,Float,minuman,Ovaltine,Float,,1,8000,False,8000,Ovaltine varian Float (Float) harganya Rp8.000.
+M045,Float,minuman,Thai Tea,Float,,1,8000,False,8000,Thai Tea varian Float (Float) harganya Rp8.000.
+M046,Float,minuman,Pop Ice,Float,,1,8000,False,8000,Pop Ice varian Float (Float) harganya Rp8.000.
+M047,Float,minuman,Teh Tarik,Float,,1,8000,False,8000,Teh Tarik varian Float (Float) harganya Rp8.000.
+M048,Float,minuman,Good Day,Float,,1,8000,False,8000,Good Day varian Float (Float) harganya Rp8.000.
+M049,Es Krim,makanan,Espessia,Standar,,1,8000,False,8000,Espessia (Es Krim) harganya Rp8.000.
+M050,Dimsum,makanan,Original Dimsum,Satuan,kecil,1,2000,False,2000,Original Dimsum ukuran kecil. 1 pcs (Satuan) harganya Rp2.000.
+M051,Dimsum,makanan,Original Dimsum,Satuan,besar,1,3500,False,3500,Original Dimsum ukuran besar. 1 pcs (Satuan) harganya Rp3.500.
+M052,Dimsum,makanan,Original Dimsum,Paket Hemat,kecil,6,10000,True,1667,Original Dimsum ukuran kecil. 6 pcs (Paket Hemat) harganya Rp10.000.
+M053,Dimsum,makanan,Original Dimsum,Paket Hemat,besar,3,10000,True,3333,Original Dimsum ukuran besar. 3 pcs (Paket Hemat) harganya Rp10.000.
+M054,Dimsum,makanan,Mentai Dimsum,Satuan,kecil,1,2500,False,2500,Mentai Dimsum ukuran kecil. 1 pcs (Satuan) harganya Rp2.500.
+M055,Dimsum,makanan,Mentai Dimsum,Satuan,besar,1,5000,False,5000,Mentai Dimsum ukuran besar. 1 pcs (Satuan) harganya Rp5.000.
