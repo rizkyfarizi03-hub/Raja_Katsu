@@ -24,8 +24,6 @@ const LIST = `
   SELECT t.order_code, t.date, to_char(MIN(t.sold_time), 'HH24:MI') AS time, t.payment_method,
          MAX(t.cash_received) AS cash_received,
          SUM(t.units_sold) AS units_sold, SUM(t.revenue) AS total,
-         SUM(t.units_sold * t.unit_cost) AS cost,
-         SUM(t.revenue - t.units_sold * t.unit_cost) AS profit,
          string_agg(p.name || ' ×' || t.units_sold, ', ' ORDER BY t.id) AS summary,
          MIN(t.created_by) AS created_by, MIN(u.name) AS created_by_name,
          to_char(MAX(t.voided_at) AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS voided_at,
@@ -35,13 +33,8 @@ const LIST = `
   LEFT JOIN users u ON u.id = t.created_by
   LEFT JOIN users v ON v.id = t.voided_by`;
 
-// Kasir tidak boleh melihat modal dan laba.
+// Modal tidak lagi dihitung per pesanan (modal dicatat per belanja), jadi pesanan hanya memuat harga jual.
 const forRole = (req, order) => {
-  if (!isAdmin(req)) {
-    delete order.cost;
-    delete order.profit;
-    order.items?.forEach((i) => { delete i.unit_cost; delete i.profit; });
-  }
   if (order.payment_method === 'Cash' && order.cash_received != null) order.change = order.cash_received - order.total;
   return order;
 };
@@ -51,7 +44,7 @@ const getOrder = async (code) => {
   if (!head.rows[0]) return null;
   const items = await query(
     `SELECT t.id, t.transaction_code, t.product_id, p.name AS product_name, p.category, t.units_sold,
-            t.unit_price, t.unit_cost, t.revenue, t.revenue - t.units_sold * t.unit_cost AS profit
+            t.unit_price, t.revenue
      FROM transactions t JOIN products p ON p.id = t.product_id
      WHERE t.order_code = $1 ORDER BY t.id`, [code]
   );
@@ -138,7 +131,7 @@ router.post('/', validate(orderSchema), wrap(async (req, res) => {
 
     const ids = [...new Set(items.map((i) => i.product_id))];
     const { rows: products } = await client.query(
-      'SELECT id, unit_price, unit_cost FROM products WHERE id = ANY($1::int[]) AND is_active AND deleted_at IS NULL', [ids]
+      'SELECT id, unit_price FROM products WHERE id = ANY($1::int[]) AND is_active AND deleted_at IS NULL', [ids]
     );
     if (products.length !== ids.length) {
       throw new AppError(400, 'Ada menu yang sudah dihapus atau tidak aktif. Muat ulang halaman lalu coba lagi.');

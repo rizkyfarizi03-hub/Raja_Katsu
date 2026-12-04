@@ -15,8 +15,6 @@ const router = Router();
 const FROM = 'FROM transactions t JOIN products p ON p.id = t.product_id';
 const SUMS = `
   COALESCE(SUM(t.revenue), 0)                               AS revenue,
-  COALESCE(SUM(t.units_sold * t.unit_cost), 0)              AS cost,
-  COALESCE(SUM(t.revenue - t.units_sold * t.unit_cost), 0)  AS profit,
   COALESCE(SUM(t.units_sold), 0)                            AS units_sold,
   COUNT(*)                                                  AS transactions,
   COUNT(DISTINCT t.order_code)                              AS orders`;

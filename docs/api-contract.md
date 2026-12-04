@@ -27,8 +27,8 @@ Catatan:
 - Kolom tambahan di database yang tidak ikut diekspor: `order_code` (pengelompok pesanan),
   `sold_time` (jam), `cash_received` (uang diterima), `created_by` (pencatat), serta
   `voided_at`, `voided_by`, `void_reason` (pembatalan). Baris yang dibatalkan tidak diekspor.
-- Laba tidak disimpan, dihitung: `Revenue − Units_Sold × Unit_Cost`. Ini **laba kotor**: biaya operasional
-  (sewa, gaji, listrik, gas) tidak dicatat di aplikasi. Field `profit` di API berarti laba kotor.
+- Modal dicatat per belanja di tabel `expenses` (bukan per porsi). Laba kotor = uang masuk − modal,
+  laba bersih = laba kotor − biaya operasional; lihat `GET /reports/summary`. `Unit_Cost` di CSV: lihat bagian Modal dan pengeluaran.
 - Di database, nilai rupiah disimpan sebagai bilangan bulat. Di CSV ekspor ditulis `8000.0`
   supaya sama dengan dataset.
 - Harga dan modal disalin ke transaksi saat disimpan. Mengubah harga produk tidak mengubah
@@ -162,18 +162,18 @@ Body `POST /orders`:
   waktu selalu diisi server dengan waktu sekarang (Asia/Jakarta).
 - Harga, modal, dan total dihitung server dari data menu.
 
-Objek pesanan (untuk kasir, `cost`, `profit`, dan `unit_cost` tidak dikirim):
+Objek pesanan:
 
 ```json
 {
   "order_code": "TRX-20261116-0001", "date": "2026-11-16", "time": "12:40",
   "payment_method": "Cash", "cash_received": 50000, "change": 37000,
-  "units_sold": 3, "total": 13000, "cost": 6550, "profit": 6450,
+  "units_sold": 3, "total": 13000,
   "summary": "Mentai Dimsum Kecil ×2, Thai Tea Cheese ×1",
   "created_by": 2, "created_by_name": "Siti",
   "items": [
     { "id": 141008, "transaction_code": "TRX-20261116-0001", "product_id": 2, "product_name": "Mentai Dimsum Kecil",
-      "category": "Dimsum", "units_sold": 2, "unit_price": 2500, "unit_cost": 1500, "revenue": 5000, "profit": 2000 }
+      "category": "Dimsum", "units_sold": 2, "unit_price": 2500, "revenue": 5000 }
   ]
 }
 ```
@@ -202,7 +202,7 @@ Semua menerima `from` dan `to` (opsional).
 | GET | `/reports/recap-today` | semua | Rekap hari ini untuk tutup kasir: `{ date, revenue, orders, by_payment: [{ payment_method, revenue, orders }] }` |
 | GET | `/reports/summary` | admin | `{ revenue, units_sold, transactions, orders, modal, expenses, gross_profit, net_profit, margin_percent, month_in_progress, estimate, by_category }`. `modal` = belanja yang dicatat, `gross_profit = revenue - modal`, `net_profit = gross_profit - expenses`. `estimate` = perkiraan memakai rasio modal/pengeluaran per bulan (untuk hari/minggu): `{ modal, expenses, gross_profit, net_profit, modal_basis_month, expenses_basis_month }` atau `null`. `by_category` = laba kotor per kategori menu `[{ category, revenue, modal, gross_profit }]` |
 | GET | `/reports/export` | admin | `?from&to`. File Excel (.xlsx) berisi sheet Ringkasan, Per hari, Per menu, Per cara bayar, Pengeluaran |
-| GET | `/reports/trend` | admin | `?group=day` atau `month`. Daftar `{ period, revenue, cost, profit, units_sold, transactions, orders }` |
+| GET | `/reports/trend` | admin | `?group=day` atau `month`. Daftar `{ period, revenue, units_sold, transactions, orders }` |
 | GET | `/reports/by-category` | admin | Per kategori |
 | GET | `/reports/by-payment` | admin | Per cara bayar |
 | GET | `/reports/top-products` | admin | `?limit=5`. Menu terlaris menurut jumlah terjual |

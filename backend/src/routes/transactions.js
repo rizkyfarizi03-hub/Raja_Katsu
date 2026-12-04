@@ -11,8 +11,7 @@ const router = Router();
 
 const SELECT = `
   SELECT t.id, t.transaction_code, t.date, t.product_id, p.name AS product_name, p.category,
-         t.units_sold, t.unit_price, t.unit_cost, t.revenue,
-         t.revenue - t.units_sold * t.unit_cost AS profit, t.payment_method
+         t.units_sold, t.unit_price, t.unit_cost, t.revenue, t.payment_method
   FROM transactions t JOIN products p ON p.id = t.product_id`;
 
 // Menyusun WHERE dari filter yang dikirim. Dipakai juga oleh routes/reports.js.
