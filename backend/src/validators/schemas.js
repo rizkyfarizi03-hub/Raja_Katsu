@@ -30,6 +30,10 @@ export const productQuery = Joi.object({
   all: Joi.boolean().default(false),
 });
 
+export const pinSchema = Joi.object({
+  pinned: Joi.boolean().required().messages({ 'any.required': 'Pilih disematkan atau tidak.' }),
+});
+
 const time = Joi.string().pattern(/^([01]\d|2[0-3]):[0-5]\d$/).messages({
   'string.pattern.base': 'Jam harus berformat HH:MM.',
 });

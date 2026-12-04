@@ -113,6 +113,7 @@ Tidak ada pendaftaran sendiri. Admin tidak bisa menonaktifkan atau mengubah pera
 
 | Method | Endpoint | Peran | Keterangan |
 |---|---|---|---|
+| PUT | `/products/:id/pin` | admin | Body `{ pinned: true/false }`. Menu yang disematkan tampil paling depan di `GET /products` (field `pinned`) untuk semua pengguna |
 | GET | `/products` | semua | Menu aktif. `?all=true` ikut menampilkan yang nonaktif. Untuk kasir, `unit_cost` tidak dikirim |
 | GET | `/products/:id/photo` | tanpa login | Gambar foto menu (dipakai tag `<img>`). `404` kalau menu belum punya foto |
 | POST | `/products` | admin | `{ name, category, unit_price, unit_cost, photo? }` |

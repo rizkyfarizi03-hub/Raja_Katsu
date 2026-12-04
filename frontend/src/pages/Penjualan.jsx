@@ -30,9 +30,25 @@ function Langkah({ aktif }) {
   );
 }
 
-function TileMenu({ p, qty, onQty }) {
+// Kartu menu. Admin bisa menyematkan menu (tampil paling depan, juga untuk kasir); kasir hanya melihat tandanya.
+function TileMenu({ p, qty, onQty, onPin }) {
   return (
     <div className={`relative flex flex-col gap-2.5 rounded-[18px] bg-nasi px-2.5 pb-3 pt-2.5 ${qty ? 'border-[2.5px] border-saus' : 'border-[1.5px] border-garis'}`}>
+      {onPin ? (
+        <button
+          type="button"
+          onClick={() => onPin(!p.pinned)}
+          className={`absolute left-4 top-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-[3px] border-nasi ${p.pinned ? 'bg-saus text-nasi' : 'bg-nasi/90 text-saus-2 hover:text-saus'}`}
+          aria-pressed={p.pinned}
+          aria-label={p.pinned ? `Lepas sematan ${p.name}` : `Sematkan ${p.name}`}
+        >
+          <Icon name="pin" size={18} />
+        </button>
+      ) : p.pinned && (
+        <span className="absolute left-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-nasi bg-saus text-nasi" aria-label="Disematkan">
+          <Icon name="pin" size={16} />
+        </span>
+      )}
       {qty > 0 && (
         <span className="angka absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-nasi bg-panko text-base font-black" aria-hidden="true">
           {qty}
@@ -100,11 +116,24 @@ export default function Penjualan() {
   const categories = useMemo(() => {
     const count = {};
     list.forEach((p) => { count[p.category] = (count[p.category] || 0) + 1; });
-    return [['Semua', list.length], ...Object.entries(count)];
+    const disematkan = list.filter((p) => p.pinned).length;
+    return [['Semua', list.length], ...(disematkan ? [['Disematkan', disematkan]] : []), ...Object.entries(count)];
   }, [list]);
   const shown = list.filter(
-    (p) => (category === 'Semua' || p.category === category) && p.name.toLowerCase().includes(search.toLowerCase())
+    (p) => (category === 'Semua' || (category === 'Disematkan' ? p.pinned : p.category === category))
+      && p.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Sematkan atau lepas sematan menu (admin). Urutan menu ikut berubah untuk semua pengguna.
+  const sematkan = async (p, pinned) => {
+    try {
+      const res = await api.put(`/products/${p.id}/pin`, { pinned });
+      toast.success(res.data.message);
+      products.reload();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
 
   const items = list.filter((p) => cart[p.id] > 0).map((p) => ({ ...p, qty: cart[p.id] }));
   const total = items.reduce((s, i) => s + i.qty * i.unit_price, 0);
@@ -248,7 +277,7 @@ export default function Penjualan() {
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
                 {shown.map((p) => (
-                  <TileMenu key={p.id} p={p} qty={cart[p.id] || 0} onQty={(q) => setQty(p.id, q)} />
+                  <TileMenu key={p.id} p={p} qty={cart[p.id] || 0} onQty={(q) => setQty(p.id, q)} onPin={admin ? (v) => sematkan(p, v) : null} />
                 ))}
               </div>
             )}

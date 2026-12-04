@@ -10,8 +10,8 @@ import { angka, bulanTahun, hariTanggal, isoDate, monthRange, rupiah, tanggal } 
 // Jenisnya menentukan cara dihitung: Bahan dan Kemasan = modal (mengurangi laba kotor),
 // selain itu = biaya operasional (mengurangi laba bersih).
 const JENIS = [
-  { value: 'Bahan', kind: 'modal', contoh: 'Daging, tepung, telur, sayur, minyak, bumbu, bahan minuman' },
-  { value: 'Kemasan', kind: 'modal', contoh: 'Kotak, gelas, sedotan, kantong plastik' },
+  { value: 'Bahan', kind: 'modal', contoh: 'Isi dagangan: minuman saset (Good Day, Milo, Pop Ice, dll), susu, keju, es batu, daging dan kulit dimsum, minyak, saus' },
+  { value: 'Kemasan', kind: 'modal', contoh: 'Wadah untuk pembeli: gelas plastik, tutup gelas, sedotan, kotak dimsum, kantong plastik' },
   { value: 'Gaji', kind: 'pengeluaran', contoh: 'Gaji karyawan' },
   { value: 'Listrik', kind: 'pengeluaran', contoh: 'Token atau tagihan listrik' },
   { value: 'Gas', kind: 'pengeluaran', contoh: 'Isi ulang tabung gas' },

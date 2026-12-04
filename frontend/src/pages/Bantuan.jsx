@@ -70,6 +70,7 @@ const ADMIN = [
       'Isi nama, kategori, dan harga jual. Modal tidak diisi di sini, tapi dicatat per belanja di Riwayat, tab Pengeluaran.',
       'Menu yang sedang tidak dijual: tekan Ubah, lalu matikan Sedang dijual. Menu yang tidak dijual lagi bisa dihapus.',
       'Mengubah harga atau menghapus menu tidak mengubah penjualan yang sudah tercatat.',
+      'Menu yang sering dibeli bisa disematkan: di Catat Penjualan, tekan ikon pin di pojok kiri atas kartu menu. Menu itu tampil paling depan, juga di layar kasir.',
     ],
   },
   {

@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
+-- Menu yang disematkan admin tampil paling depan di Catat Penjualan (untuk semua kasir).
+-- pinned_at terisi = disematkan; urutannya mengikuti waktu disematkan.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;
+
 -- Produk yang dihapus tapi sudah punya penjualan tetap disimpan (deleted_at terisi)
 -- supaya laporan lama tidak berubah. Nama hanya wajib unik di antara produk yang belum dihapus.
 -- Tiga baris ini juga memperbarui database yang dibuat dengan skema versi sebelumnya.

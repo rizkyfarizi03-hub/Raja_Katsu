@@ -3,11 +3,11 @@ import { query } from '../db.js';
 import { AppError, wrap } from '../middleware/error.js';
 import { requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { idParam, productQuery, productSchema } from '../validators/schemas.js';
+import { idParam, pinSchema, productQuery, productSchema } from '../validators/schemas.js';
 
 const router = Router();
 // photo_version berubah setiap foto diganti; kosong (null) kalau menu belum punya foto.
-const FIELDS = `id, name, category, unit_price, unit_cost, is_active,
+const FIELDS = `id, name, category, unit_price, unit_cost, is_active, pinned_at IS NOT NULL AS pinned,
   (SELECT extract(epoch FROM ph.updated_at)::bigint FROM product_photos ph WHERE ph.product_id = products.id) AS photo_version`;
 const MAX_PHOTO_BYTES = 400 * 1024;
 
@@ -44,7 +44,8 @@ export const sendPhoto = wrap(async (req, res) => {
 // ?all=true ikut menampilkan produk yang sudah dinonaktifkan
 router.get('/', validate(productQuery, 'query'), wrap(async (req, res) => {
   const active = req.validQuery.all ? '' : 'AND is_active';
-  const { rows } = await query(`SELECT ${FIELDS} FROM products WHERE deleted_at IS NULL ${active} ORDER BY category, name`);
+  const { rows } = await query(`SELECT ${FIELDS} FROM products WHERE deleted_at IS NULL ${active}
+     ORDER BY pinned_at IS NULL, pinned_at, category, name`);
   // Kasir tidak boleh melihat modal.
   if (req.user.role !== 'admin') rows.forEach((r) => delete r.unit_cost);
   res.json({ status: 'success', data: rows });
@@ -71,6 +72,17 @@ router.put('/:id', requireRole('admin'), validate(idParam, 'params'), validate(p
   if (!rows[0]) throw new AppError(404, 'Menu tidak ditemukan.');
   await savePhoto(rows[0].id, photo);
   res.json({ status: 'success', message: 'Menu berhasil diperbarui.', data: await getOne(rows[0].id) });
+}));
+
+// Sematkan menu supaya tampil paling depan di Catat Penjualan (berlaku juga untuk kasir). Khusus admin.
+router.put('/:id/pin', requireRole('admin'), validate(idParam, 'params'), validate(pinSchema), wrap(async (req, res) => {
+  const { rows } = await query(
+    `UPDATE products SET pinned_at = CASE WHEN $1 THEN COALESCE(pinned_at, now()) ELSE NULL END
+     WHERE id = $2 AND deleted_at IS NULL RETURNING id`,
+    [req.body.pinned, req.params.id]
+  );
+  if (!rows[0]) throw new AppError(404, 'Menu tidak ditemukan.');
+  res.json({ status: 'success', message: req.body.pinned ? 'Menu disematkan.' : 'Sematan dilepas.', data: await getOne(rows[0].id) });
 }));
 
 // Produk yang belum pernah terjual dihapus permanen. Produk yang sudah punya penjualan
