@@ -1,6 +1,7 @@
 import { query } from '../db.js';
 import { AppError } from '../middleware/error.js';
 import { getInsights } from './insights.js';
+import { hitungLaba } from './laba.js';
 
 const METHODS = ['Cash', 'QRIS', 'Transfer'];
 const MONTHS = {
@@ -9,7 +10,7 @@ const MONTHS = {
   september: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12,
 };
 const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa)\b/i;
+const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|untung|rugi|modal|pengeluaran|biaya|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa)\b/i;
 const EXPLICIT_RANGE = /(\d{4}-\d{2}-\d{2})\s+(?:sampai|hingga|s\/d|s\.d\.|to)\s+(\d{4}-\d{2}-\d{2})/i;
 const SINGLE_ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const SINGLE_LOCAL_DATE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/;
@@ -106,8 +107,6 @@ export const buildAiBusinessContext = async (question) => {
   const [summaryResult, paymentResult, productResult] = await Promise.all([
     query(
       `SELECT COALESCE(SUM(t.revenue), 0) AS revenue,
-              COALESCE(SUM(t.units_sold * t.unit_cost), 0) AS cost,
-              COALESCE(SUM(t.revenue - t.units_sold * t.unit_cost), 0) AS gross_profit,
               COALESCE(SUM(t.units_sold), 0) AS units_sold,
               COUNT(*) AS transaction_lines,
               COUNT(DISTINCT t.order_code) AS orders
@@ -125,8 +124,6 @@ export const buildAiBusinessContext = async (question) => {
       `SELECT p.name AS product_name, p.category,
               COALESCE(SUM(t.units_sold), 0) AS units_sold,
               COALESCE(SUM(t.revenue), 0) AS revenue,
-              COALESCE(SUM(t.units_sold * t.unit_cost), 0) AS cost,
-              COALESCE(SUM(t.revenue - t.units_sold * t.unit_cost), 0) AS gross_profit,
               COUNT(*) AS transaction_lines,
               COUNT(DISTINCT t.order_code) AS orders
        FROM transactions t JOIN products p ON p.id = t.product_id
@@ -143,9 +140,10 @@ export const buildAiBusinessContext = async (question) => {
   const insightPeriod = pendek ? { label: '90 hari terakhir', from: shiftDate(clock.today, -89), to: clock.today } : period;
   const insights = { period: insightPeriod, ...(await getInsights({ from: insightPeriod.from, to: insightPeriod.to })) };
 
+  // Modal dicatat per belanja dan pengeluaran per bayar, jadi laba dihitung dari catatan itu
+  const laba = await hitungLaba({ from: period.from, to: period.to }, clock.today);
   const totals = summaryResult.rows[0];
   const revenue = number(totals.revenue);
-  const cost = number(totals.cost);
   const orders = number(totals.orders);
   const byMethod = new Map(paymentResult.rows.map((row) => [row.payment_method, row]));
 
@@ -155,20 +153,21 @@ export const buildAiBusinessContext = async (question) => {
     period: { ...period, timezone: 'Asia/Jakarta' },
     summary: {
       revenue,
-      cost,
-      gross_profit: number(totals.gross_profit),
+      cost: laba.modal,
+      gross_profit: laba.gross_profit,
+      expenses: laba.expenses,
+      net_profit: laba.net_profit,
+      estimate: laba.estimate,
       units_sold: number(totals.units_sold),
       transaction_lines: number(totals.transaction_lines),
       orders,
-      margin_percent: revenue ? Math.round((number(totals.gross_profit) / revenue) * 1000) / 10 : 0,
+      margin_percent: revenue ? Math.round((laba.gross_profit / revenue) * 1000) / 10 : 0,
     },
     top_products: productResult.rows.map((row) => ({
       product_name: row.product_name,
       category: row.category,
       units_sold: number(row.units_sold),
       revenue: number(row.revenue),
-      cost: number(row.cost),
-      gross_profit: number(row.gross_profit),
       transaction_lines: number(row.transaction_lines),
       orders: number(row.orders),
     })),

@@ -14,12 +14,13 @@ Pengguna utama adalah pemilik atau pengelola Raja Katsu. Aplikasi internal juga 
 
 ## Fitur utama aplikasi
 
-- Mengelola produk, harga jual, dan modal per unit.
+- Mengelola menu dan harga jual.
+- Mencatat modal (belanja bahan dan kemasan) dan pengeluaran operasional (gaji, listrik, gas, sewa).
 - Mencatat penjualan berdasarkan produk dan jumlah yang terjual.
-- Menampilkan dashboard harian berisi omzet, modal produk terjual, dan estimasi laba kotor dari transaksi yang tercatat.
+- Menampilkan dashboard berisi uang masuk, modal, laba kotor, pengeluaran, dan laba bersih.
 - Menampilkan riwayat transaksi yang dapat ditinjau berdasarkan tanggal beserta rinciannya.
 
-Laba yang dimaksud adalah estimasi laba kotor. Biaya operasional seperti listrik, gaji, dan sewa tidak dicatat oleh aplikasi, sehingga aplikasi tidak menghitung laba bersih.
+Laba kotor adalah uang masuk dikurangi modal yang dicatat. Laba bersih adalah laba kotor dikurangi pengeluaran operasional seperti gaji, listrik, gas, dan sewa.
 
 ## Batas cakupan bisnis
 

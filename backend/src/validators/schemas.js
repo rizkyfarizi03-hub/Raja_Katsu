@@ -17,7 +17,7 @@ export const productSchema = Joi.object({
   name: Joi.string().trim().max(100).required().messages({ 'any.required': 'Nama produk wajib diisi.', 'string.empty': 'Nama produk wajib diisi.' }),
   category: Joi.string().trim().max(50).required().messages({ 'any.required': 'Kategori wajib diisi.', 'string.empty': 'Kategori wajib diisi.' }),
   unit_price: Joi.number().integer().min(0).required().messages({ 'any.required': 'Harga jual wajib diisi.', 'number.base': 'Harga jual harus berupa angka.', 'number.min': 'Harga jual tidak boleh negatif.' }),
-  unit_cost: Joi.number().integer().min(0).required().messages({ 'any.required': 'Modal wajib diisi.', 'number.base': 'Modal harus berupa angka.', 'number.min': 'Modal tidak boleh negatif.' }),
+  unit_cost: Joi.number().integer().min(0).messages({ 'any.required': 'Modal wajib diisi.', 'number.base': 'Modal harus berupa angka.', 'number.min': 'Modal tidak boleh negatif.' }),
   is_active: Joi.boolean(),
   // Foto: tidak dikirim = tidak diubah, null = hapus foto, data URL = ganti foto
   photo: Joi.string().pattern(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).max(700000).allow(null, '').messages({
@@ -136,12 +136,26 @@ export const askSchema = Joi.object({
   }),
 });
 
-export const EXPENSE_CATEGORIES = ['Gaji', 'Listrik', 'Gas', 'Sewa', 'Bahan', 'Lainnya'];
+// Modal = belanja untuk berjualan, pengeluaran = biaya operasional
+export const EXPENSE_CATEGORIES = {
+  modal: ['Bahan', 'Kemasan', 'Lainnya'],
+  pengeluaran: ['Gaji', 'Listrik', 'Gas', 'Sewa', 'Lainnya'],
+};
 
 export const expenseSchema = Joi.object({
+  kind: Joi.string().valid('modal', 'pengeluaran').required().messages({
+    'any.required': 'Pilih Modal atau Pengeluaran.', 'any.only': 'Pilih Modal atau Pengeluaran.',
+  }),
   date: date.required().messages({ 'any.required': 'Tanggal wajib diisi.', 'string.empty': 'Tanggal wajib diisi.' }),
-  category: Joi.string().valid(...EXPENSE_CATEGORIES).required().messages({
-    'any.required': 'Jenis pengeluaran wajib dipilih.', 'any.only': 'Jenis pengeluaran tidak dikenal.',
+  category: Joi.when('kind', {
+    is: 'modal',
+    then: Joi.string().valid(...EXPENSE_CATEGORIES.modal),
+    otherwise: Joi.string().valid(...EXPENSE_CATEGORIES.pengeluaran),
+  }).required().messages({ 'any.required': 'Jenis wajib dipilih.', 'any.only': 'Jenis tidak sesuai dengan pilihan Modal/Pengeluaran.' }),
+  for_category: Joi.when('kind', {
+    is: 'modal',
+    then: Joi.string().trim().max(50).allow('', null),
+    otherwise: Joi.any().strip(),
   }),
   amount: Joi.number().integer().min(1).max(1000000000).required().messages({
     'any.required': 'Jumlah wajib diisi.', 'number.base': 'Jumlah harus berupa angka.',

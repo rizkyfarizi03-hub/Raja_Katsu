@@ -6,7 +6,8 @@ import { rupiah } from '../lib/format';
 import { useIsDesktop } from '../lib/useMedia';
 import { Badge, Empty, ErrorState, FotoMenu, Icon, InfoBanner, Loading, Modal, PageHeader, PanelForm, Spinner, Toggle } from '../components/ui';
 
-const EMPTY = { name: '', category: '', unit_price: '', unit_cost: '', is_active: true };
+// Modal tidak diisi per menu: modal dicatat per belanja di halaman Pengeluaran.
+const EMPTY = { name: '', category: '', unit_price: '', is_active: true };
 
 // Memperkecil foto di browser sebelum dikirim: sisi terpanjang 480 px, format JPEG.
 const perkecilFoto = (file) =>
@@ -72,7 +73,6 @@ export default function Produk() {
       name: form.name,
       category: form.category,
       unit_price: Number(form.unit_price),
-      unit_cost: Number(form.unit_cost),
       is_active: form.is_active,
     };
     if (form.photo !== undefined) body.photo = form.photo;
@@ -104,7 +104,6 @@ export default function Produk() {
     }
   };
 
-  const laba = form ? Number(form.unit_price || 0) - Number(form.unit_cost || 0) : 0;
   const fotoForm = !form ? null : form.photo === undefined ? photoUrl(form.id, form.photo_version) : form.photo;
   const tutupForm = () => !saving && setForm(null);
   const judulForm = form?.id ? 'Ubah menu' : 'Tambah menu';
@@ -133,20 +132,11 @@ export default function Produk() {
         <input id="pcat" className="input" list="kategori" value={form.category} onChange={set('category')} maxLength={50} placeholder="Contoh: Katsu, Minuman" required />
         <datalist id="kategori">{categories.map((c) => <option key={c} value={c} />)}</datalist>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="pprice">Harga jual</label>
-          <input id="pprice" type="number" min="0" step="1" inputMode="numeric" className="input" placeholder="Rp" value={form.unit_price} onChange={set('unit_price')} required />
-        </div>
-        <div>
-          <label className="label" htmlFor="pcost">Modal per porsi</label>
-          <input id="pcost" type="number" min="0" step="1" inputMode="numeric" className="input" placeholder="Rp" value={form.unit_cost} onChange={set('unit_cost')} required />
-        </div>
+      <div>
+        <label className="label" htmlFor="pprice">Harga jual</label>
+        <input id="pprice" type="number" min="0" step="1" inputMode="numeric" className="input" placeholder="Rp" value={form.unit_price} onChange={set('unit_price')} required />
+        {Number(form.unit_price) > 0 && <p className="mt-1.5 text-xs font-semibold text-saus-2">{rupiah(form.unit_price)}</p>}
       </div>
-      <p className={`flex items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 ${laba < 0 ? 'bg-ume-muda text-ume' : 'bg-daun-muda text-daun'}`}>
-        <span className="text-sm font-semibold">Laba kotor per porsi</span>
-        <span className="font-display text-[22px] font-black">{rupiah(laba)}</span>
-      </p>
       {form.id && (
         <Toggle id="pactive" checked={form.is_active} onChange={set('is_active')} label="Sedang dijual" hint="Tampil di Catat Penjualan" />
       )}
@@ -163,11 +153,11 @@ export default function Produk() {
   return (
     <div className={`grid gap-6 ${form && desktop ? 'lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-5' : ''}`}>
       <div className="min-w-0">
-        <PageHeader title="Menu & harga" subtitle="Foto, nama, harga jual, dan modal per porsi.">
+        <PageHeader title="Menu & harga" subtitle="Foto, nama, kategori, dan harga jual. Modal dicatat per belanja di Riwayat, tab Pengeluaran.">
           <button className="btn-primary" onClick={() => open(null)}><Icon name="plus" /> <span>Tambah<span className="max-sm:hidden"> menu</span></span></button>
         </PageHeader>
 
-        <InfoBanner>Harga baru hanya berlaku untuk penjualan berikutnya. Penjualan lama tetap memakai harga dan modal saat dicatat.</InfoBanner>
+        <InfoBanner>Harga baru hanya berlaku untuk penjualan berikutnya. Penjualan lama tetap memakai harga saat dicatat.</InfoBanner>
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <label className="flex min-h-12 min-w-0 flex-1 basis-full items-center gap-2.5 rounded-[14px] border-[1.5px] border-garis bg-nasi px-4 focus-within:border-2 focus-within:border-saus sm:basis-64">
@@ -192,11 +182,9 @@ export default function Produk() {
           <div className="card"><Empty title={list.length ? 'Menu tidak ditemukan' : 'Belum ada menu'}>{list.length ? 'Coba kata lain, atau pilih Semua.' : 'Tekan Tambah menu untuk memasukkan menu pertama.'}</Empty></div>
         ) : (
           <div className="card overflow-hidden px-3 py-2 sm:px-4">
-            <div className="hidden border-b-[1.5px] border-garis px-2 py-3 text-[13px] font-medium text-saus-2 md:grid md:grid-cols-[minmax(0,1fr)_96px_96px_96px_110px_100px] md:gap-3">
+            <div className="hidden border-b-[1.5px] border-garis px-2 py-3 text-[13px] font-medium text-saus-2 md:grid md:grid-cols-[minmax(0,1fr)_120px_110px_100px] md:gap-3">
               <span>Menu</span>
               <span className="text-right">Harga jual</span>
-              <span className="text-right">Modal</span>
-              <span className="text-right">Laba / porsi</span>
               <span>Status</span>
               <span />
             </div>
@@ -204,23 +192,20 @@ export default function Produk() {
               {shown.map((p) => (
                 <li
                   key={p.id}
-                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-3 md:grid-cols-[minmax(0,1fr)_96px_96px_96px_110px_100px] ${form?.id === p.id ? 'bg-panko-muda' : ''}`}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-3 md:grid-cols-[minmax(0,1fr)_120px_110px_100px] ${form?.id === p.id ? 'bg-panko-muda' : ''}`}
                 >
                   <div className={`flex min-w-0 items-center gap-3 ${p.is_active ? '' : 'opacity-55'}`}>
                     <FotoMenu name={p.name} src={photoUrl(p.id, p.photo_version)} className="h-12 w-12 shrink-0 rounded-xl text-sm" />
                     <div className="min-w-0">
                       <p className="font-semibold leading-snug">{p.name}</p>
-                      <p className="text-[13px] text-saus-3 md:hidden">Jual {rupiah(p.unit_price)}, modal {rupiah(p.unit_cost)}</p>
+                      <p className="text-[13px] font-bold md:hidden">{rupiah(p.unit_price)}</p>
                       <p className="flex flex-wrap items-center gap-2 md:block">
                         <span className="text-[13px] text-saus-3 max-md:hidden">{p.category}</span>
-                        <span className="text-[13px] font-bold text-daun md:hidden">Laba {rupiah(p.unit_price - p.unit_cost)}</span>
                         {!p.is_active && <span className="md:hidden"><Badge>Tidak dijual</Badge></span>}
                       </p>
                     </div>
                   </div>
                   <span className={`hidden text-right font-bold md:block ${p.is_active ? '' : 'opacity-55'}`}>{rupiah(p.unit_price)}</span>
-                  <span className={`hidden text-right text-saus-2 md:block ${p.is_active ? '' : 'opacity-55'}`}>{rupiah(p.unit_cost)}</span>
-                  <span className={`hidden text-right font-bold text-daun md:block ${p.is_active ? '' : 'opacity-55'}`}>{rupiah(p.unit_price - p.unit_cost)}</span>
                   <span className="hidden md:block"><Badge tone={p.is_active ? 'daun' : 'netral'}>{p.is_active ? 'Dijual' : 'Tidak dijual'}</Badge></span>
                   <span className="flex items-center justify-end gap-1">
                     {confirmId === p.id ? (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const IKON = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -139,6 +139,7 @@ export function Segmented({ options, value, onChange, full }) {
         const on = value === o.value;
         return (
           <button
+            type="button"
             key={o.value}
             onClick={() => onChange(o.value)}
             aria-pressed={on}
@@ -154,24 +155,38 @@ export function Segmented({ options, value, onChange, full }) {
 }
 
 // Tombol − jumlah + yang dipakai di daftar menu dan slip pesanan.
+// Tombol kurang/tambah dengan angka di tengah. Kalau editable, angkanya bisa diketik langsung.
+// Saat mengetik, kolom boleh kosong sementara; angka baru dipakai begitu valid (1 ke atas).
+// Kalau ditinggal kosong atau 0, angka kembali ke jumlah sebelumnya (hapus menu lewat tombol kurang).
 export function Stepper({ qty, onChange, name, full, editable }) {
+  const [draft, setDraft] = useState(null);
+  const ketik = (e) => {
+    const teks = e.target.value.replace(/\D/g, '').slice(0, 5);
+    setDraft(teks);
+    const n = parseInt(teks, 10);
+    if (n > 0) onChange(n);
+  };
+  const selesai = () => setDraft(null);
   return (
     <div className={`flex shrink-0 items-center rounded-[14px] border-[1.5px] border-garis bg-nasi p-0.5 ${full ? 'w-full justify-between' : ''}`}>
-      <button type="button" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl hover:bg-kubis" onClick={() => onChange(qty - 1)} aria-label={`Kurangi ${name}`}>
+      <button type="button" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl hover:bg-kubis" onClick={() => { setDraft(null); onChange(qty - 1); }} aria-label={`Kurangi ${name}`}>
         <Icon name="minus" />
       </button>
       {editable ? (
         <input
-          className="angka h-11 w-10 bg-transparent text-center text-lg outline-none"
+          className={`angka h-11 min-w-0 rounded-lg bg-transparent text-center text-lg outline-none focus:bg-kubis ${full ? 'flex-1' : 'w-12'}`}
           inputMode="numeric"
-          value={qty}
-          onChange={(e) => onChange(parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)}
+          value={draft ?? qty}
+          onChange={ketik}
+          onFocus={(e) => e.target.select()}
+          onBlur={selesai}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           aria-label={`Jumlah ${name}`}
         />
       ) : (
         <span className="angka flex h-11 w-10 items-center justify-center text-lg" aria-live="polite">{qty}</span>
       )}
-      <button type="button" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-panko hover:bg-panko-tua" onClick={() => onChange(qty + 1)} aria-label={`Tambah ${name}`}>
+      <button type="button" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-panko hover:bg-panko-tua" onClick={() => { setDraft(null); onChange(qty + 1); }} aria-label={`Tambah ${name}`}>
         <Icon name="plus" />
       </button>
     </div>
@@ -269,5 +284,69 @@ export function PanelForm({ title, onClose, children }) {
       </div>
       {children}
     </aside>
+  );
+}
+
+// Pilihan bulan: tekan nama bulan untuk membuka daftar bulan dan tahun.
+// value dan hasil onChange berbentuk 'YYYY-MM-01'; max = 'YYYY-MM' (bulan setelahnya tidak bisa dipilih).
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+export function PilihBulan({ value, onChange, max }) {
+  const [buka, setBuka] = useState(false);
+  const [tahun, setTahun] = useState(Number(value.slice(0, 4)));
+  const ref = useRef(null);
+  const tahunMax = Number(max.slice(0, 4));
+
+  useEffect(() => {
+    if (!buka) return;
+    setTahun(Number(value.slice(0, 4)));
+    const tutup = (e) => { if (!ref.current?.contains(e.target)) setBuka(false); };
+    const esc = (e) => e.key === 'Escape' && setBuka(false);
+    document.addEventListener('mousedown', tutup);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', tutup); document.removeEventListener('keydown', esc); };
+  }, [buka, value]);
+
+  const label = `${NAMA_BULAN[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        className="flex min-h-11 min-w-44 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 font-display text-xl font-black hover:bg-garis/60"
+        onClick={() => setBuka(!buka)}
+        aria-expanded={buka}
+        aria-haspopup="dialog"
+        aria-label={`${label}, pilih bulan`}
+      >
+        {label} <Icon name="chevD" size={18} className="text-saus-2" />
+      </button>
+      {buka && (
+        <div className="absolute left-1/2 top-full z-40 mt-2 w-72 -translate-x-1/2 rounded-3xl bg-nasi p-3 shadow-[0_12px_32px_rgb(43_26_18/0.18)]" role="dialog" aria-label="Pilih bulan">
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" className="btn-ikon" onClick={() => setTahun(tahun - 1)} aria-label="Tahun sebelumnya"><Icon name="chevL" /></button>
+            <span className="font-display text-lg font-black">{tahun}</span>
+            <button type="button" className="btn-ikon" onClick={() => setTahun(tahun + 1)} disabled={tahun >= tahunMax} aria-label="Tahun berikutnya"><Icon name="chevR" /></button>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {NAMA_BULAN.map((nama, i) => {
+              const kode = `${tahun}-${String(i + 1).padStart(2, '0')}`;
+              const aktif = value.slice(0, 7) === kode;
+              return (
+                <button
+                  type="button"
+                  key={nama}
+                  disabled={kode > max}
+                  onClick={() => { onChange(`${kode}-01`); setBuka(false); }}
+                  aria-pressed={aktif}
+                  className={`min-h-11 cursor-pointer rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-35 ${aktif ? 'bg-saus text-nasi' : 'hover:bg-kubis'}`}
+                >
+                  {nama.slice(0, 3)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

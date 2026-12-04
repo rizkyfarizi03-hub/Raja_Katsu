@@ -170,8 +170,9 @@ router.post('/', validate(orderSchema), wrap(async (req, res) => {
            (transaction_code, order_code, date, sold_time, product_id, units_sold, unit_price, unit_cost,
             revenue, payment_method, cash_received, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        // unit_cost diisi 0: modal sekarang dicatat per belanja di Pengeluaran, bukan per porsi
         [`${prefix}${String(seq).padStart(4, '0')}`, orderCode, date, time, p.id, item.units_sold, p.unit_price,
-          p.unit_cost, item.units_sold * p.unit_price, payment_method, cash, req.user.id]
+          0, item.units_sold * p.unit_price, payment_method, cash, req.user.id]
       );
     }
     await client.query('COMMIT');

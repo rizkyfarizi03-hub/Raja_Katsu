@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { rasioModalPerBulan } from '../services/laba.js';
 import { wrap } from '../middleware/error.js';
 import { validate } from '../middleware/validate.js';
 import { rangeQuery, transactionQuery } from '../validators/schemas.js';
@@ -41,14 +42,20 @@ router.get('/', validate(transactionQuery, 'query'), wrap(async (req, res) => {
 }));
 
 // Unduhan CSV dengan kolom yang sama persis dengan dataset tim DS/AE.
+// Unit_Cost: modal per porsi kalau tercatat (data awal). Penjualan baru tidak punya modal per porsi
+// (modal dicatat per belanja), jadi diisi perkiraan = harga jual x rasio modal bulan itu, atau 0 kalau belum ada modal.
 router.get('/export', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   const { where, params } = buildFilter(req.validQuery);
-  const { rows } = await query(`${SELECT} ${where} ORDER BY t.date, t.transaction_code`, params);
+  const [{ rows }, rasio] = await Promise.all([
+    query(`${SELECT} ${where} ORDER BY t.date, t.transaction_code`, params),
+    rasioModalPerBulan(),
+  ]);
   const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
   const lines = ['Transaction_ID,Date,Product_Name,Category,Units_Sold,Unit_Price,Revenue,Payment_Method,Unit_Cost'];
   for (const r of rows) {
     lines.push([r.transaction_code, r.date, esc(r.product_name), esc(r.category), r.units_sold,
-      r.unit_price.toFixed(1), r.revenue.toFixed(1), r.payment_method, r.unit_cost.toFixed(1)].join(','));
+      r.unit_price.toFixed(1), r.revenue.toFixed(1), r.payment_method,
+      (r.unit_cost || Math.round(r.unit_price * (rasio.get(r.date.slice(0, 7)) || 0))).toFixed(1)].join(','));
   }
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="transaksi.csv"');

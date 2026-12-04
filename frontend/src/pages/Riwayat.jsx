@@ -5,7 +5,10 @@ import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
 import { angka, CARA_BAYAR, hariTanggal, isoDate, jam, rupiah } from '../lib/format';
 import { Badge, bukaPilihan, Empty, ErrorState, Icon, InfoBanner, Loading, PageHeader, Segmented, Spinner } from '../components/ui';
+import { useSearchParams } from 'react-router-dom';
 import RincianPesanan from '../components/RincianPesanan';
+import RiwayatPengeluaran from './Pengeluaran';
+import RiwayatLaba from '../components/RiwayatLaba';
 
 const KET_BAYAR = { Cash: 'Uang yang harus ada di laci', QRIS: 'Masuk ke rekening', Transfer: 'Masuk ke rekening' };
 
@@ -78,6 +81,9 @@ export default function Riwayat() {
   const [rincian, setRincian] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [tick, setTick] = useState(0);
+  // Tab admin: riwayat penjualan atau pengeluaran (?tab=pengeluaran)
+  const [cari, setCari] = useSearchParams();
+  const tab = ['pengeluaran', 'laba'].includes(cari.get('tab')) ? cari.get('tab') : 'penjualan';
 
   const params = { page, limit: 20, status, ...Object.fromEntries(Object.entries(filter).filter(([, v]) => v)) };
   const orders = useFetch(() => api.get('/orders', { params }).then((r) => r.data), [JSON.stringify(params), tick]);
@@ -184,42 +190,70 @@ export default function Riwayat() {
 
   return (
     <>
-      <PageHeader title="Riwayat penjualan" subtitle="Semua penjualan yang sudah tercatat. Tekan satu baris untuk melihat rinciannya.">
-        <button className="btn-ghost max-sm:h-12 max-sm:w-12 max-sm:px-0" onClick={exportCsv} disabled={exporting} aria-label="Unduh CSV">
-          {exporting ? <Spinner /> : <Icon name="upload" size={20} />} <span className="max-sm:hidden">{exporting ? 'Menyiapkan...' : 'Unduh CSV'}</span>
-        </button>
+      <PageHeader
+        title="Riwayat"
+        subtitle={{
+          penjualan: 'Semua penjualan yang sudah tercatat. Tekan satu baris untuk melihat rinciannya.',
+          pengeluaran: 'Belanja bahan dan kemasan, gaji, listrik, gas, sewa, dan biaya lain. Laba dihitung dari catatan ini.',
+          laba: 'Uang masuk, modal, biaya operasional, laba kotor, dan laba bersih per bulan dan per hari.',
+        }[tab]}
+      >
+        {tab === 'penjualan' && (
+          <button className="btn-ghost max-sm:h-12 max-sm:w-12 max-sm:px-0" onClick={exportCsv} disabled={exporting} aria-label="Unduh CSV">
+            {exporting ? <Spinner /> : <Icon name="upload" size={20} />} <span className="max-sm:hidden">{exporting ? 'Menyiapkan...' : 'Unduh CSV'}</span>
+          </button>
+        )}
       </PageHeader>
 
-      <div className="mb-4">
-        <Segmented
-          value={status}
-          onChange={(v) => { setStatus(v); setPage(1); }}
-          options={[
-            { value: 'aktif', label: 'Tercatat', count: status === 'aktif' && meta ? angka(meta.total) : undefined },
-            { value: 'batal', label: 'Dibatalkan', count: status === 'batal' && meta ? angka(meta.total) : undefined },
-          ]}
-        />
+      <div className="mb-5 flex rounded-2xl bg-garis/60 p-1 sm:w-fit" role="tablist" aria-label="Jenis riwayat">
+        {[['penjualan', 'Penjualan'], ['pengeluaran', 'Pengeluaran'], ['laba', 'Laba']].map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={tab === v}
+            onClick={() => setCari(v === 'penjualan' ? {} : { tab: v })}
+            className={`min-h-11 flex-1 cursor-pointer rounded-xl px-4 text-[15px] sm:px-6 font-bold sm:flex-none ${tab === v ? 'bg-nasi text-saus shadow-sm' : 'text-saus-2 hover:text-saus'}`}
+          >
+            {l}
+          </button>
+        ))}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div>
-          <label className="label" htmlFor="from">Dari tanggal</label>
-          <input id="from" type="date" className="input cursor-pointer" onClick={bukaPilihan} value={filter.from} max={isoDate()} onChange={set('from')} />
-        </div>
-        <div>
-          <label className="label" htmlFor="to">Sampai tanggal</label>
-          <input id="to" type="date" className="input cursor-pointer" onClick={bukaPilihan} value={filter.to} max={isoDate()} onChange={set('to')} />
-        </div>
-        <div className="col-span-2 sm:col-span-1">
-          <label className="label" htmlFor="bayar">Cara bayar</label>
-          <select id="bayar" className="input cursor-pointer" value={filter.payment_method} onChange={set('payment_method')}>
-            <option value="">Semua cara bayar</option>
-            {Object.entries(CARA_BAYAR).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </div>
-      </div>
+      {tab === 'laba' ? <RiwayatLaba /> : tab === 'pengeluaran' ? <RiwayatPengeluaran /> : (
+        <>
+          <div className="mb-4">
+            <Segmented
+              value={status}
+              onChange={(v) => { setStatus(v); setPage(1); }}
+              options={[
+                { value: 'aktif', label: 'Tercatat', count: status === 'aktif' && meta ? angka(meta.total) : undefined },
+                { value: 'batal', label: 'Dibatalkan', count: status === 'batal' && meta ? angka(meta.total) : undefined },
+              ]}
+            />
+          </div>
 
-      {daftar}
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <div>
+              <label className="label" htmlFor="from">Dari tanggal</label>
+              <input id="from" type="date" className="input cursor-pointer" onClick={bukaPilihan} value={filter.from} max={isoDate()} onChange={set('from')} />
+            </div>
+            <div>
+              <label className="label" htmlFor="to">Sampai tanggal</label>
+              <input id="to" type="date" className="input cursor-pointer" onClick={bukaPilihan} value={filter.to} max={isoDate()} onChange={set('to')} />
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <label className="label" htmlFor="bayar">Cara bayar</label>
+              <select id="bayar" className="input cursor-pointer" value={filter.payment_method} onChange={set('payment_method')}>
+                <option value="">Semua cara bayar</option>
+                {Object.entries(CARA_BAYAR).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {daftar}
+        </>
+      )}
 
       {rincian && <RincianPesanan code={rincian} onClose={() => setRincian(null)} onDeleted={reload} />}
     </>

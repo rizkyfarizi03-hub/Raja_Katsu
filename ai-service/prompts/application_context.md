@@ -23,16 +23,19 @@ Alur:
 ## Dashboard
 
 Dashboard menampilkan:
-- omzet
-- modal produk terjual
-- laba kotor
+- uang masuk (omzet)
+- modal, yaitu belanja bahan dan kemasan yang dicatat di Riwayat, tab Pengeluaran
+- laba kotor = uang masuk - modal
+- pengeluaran operasional (gaji, listrik, gas, sewa) yang dicatat di Riwayat, tab Pengeluaran
+- laba bersih = laba kotor - pengeluaran
 - rekap metode pembayaran
 - produk terlaris
+- wawasan penjualan dari hasil analisis tim Data Science
 
-Laba yang ditampilkan adalah laba kotor:
-pendapatan - modal produk.
-
-Bukan laba bersih karena biaya operasional tidak dihitung.
+Modal dicatat per belanja, bukan per porsi, sehingga laba tidak dihitung per menu.
+Laba paling tepat dilihat per bulan. Untuk hari dan minggu, dashboard menampilkan perkiraan laba
+memakai rasio modal dan pengeluaran per bulan.
+Admin bisa mengunduh laporan Excel dari dashboard.
 
 ## Riwayat Transaksi
 

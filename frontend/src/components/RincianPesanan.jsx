@@ -82,12 +82,6 @@ export default function RincianPesanan({ code, onClose, onDeleted }) {
             )}
             <Baris label="Dicatat oleh">{o.created_by_name || 'Data awal'}</Baris>
             <Baris label="Nomor penjualan">{o.order_code}</Baris>
-            {admin && (
-              <>
-                <Baris label="Modal menu">{rupiah(o.cost)}</Baris>
-                <Baris label="Laba kotor"><span className="text-daun">{rupiah(o.profit)}</span></Baris>
-              </>
-            )}
           </div>
 
           {o.voided_at ? (

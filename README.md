@@ -14,11 +14,11 @@ raja-katsu/
 
 1. **Pencatatan penjualan**: dipandu 3 langkah (pilih menu, cek pesanan, simpan), dengan cara
    bayar, hitung kembalian, dan layar konfirmasi "Penjualan tersimpan".
-2. **Ringkasan keuangan (Beranda)**: uang masuk, modal menu terjual, laba kotor, pengeluaran, laba
-   bersih (per bulan), rekap per cara bayar, grafik harian, menu terlaris, dan wawasan penjualan
+2. **Ringkasan keuangan (Beranda)**: uang masuk, modal (belanja yang dicatat), laba kotor, pengeluaran,
+   laba bersih, laba kotor per kategori, rekap per cara bayar, grafik harian, menu terlaris, dan wawasan penjualan
    dari hasil analisis tim Data Science, per hari, minggu, atau bulan. Laporan bisa diunduh sebagai Excel.
 
-Pendukung: pencatatan pengeluaran (gaji, listrik, gas, sewa), riwayat penjualan dengan rincian dan
+Pendukung: pencatatan modal (belanja bahan dan kemasan) dan pengeluaran (gaji, listrik, gas, sewa), riwayat penjualan dengan rincian dan
 pembatalan, kelola menu dan harga, kelola pengguna, halaman bantuan, unduh CSV.
 
 ### Peran pengguna
@@ -50,6 +50,15 @@ seperti sewa, gaji, listrik, dan gas tidak dicatat.
 ## Menjalankan di laptop
 
 Butuh Node.js 20+ dan PostgreSQL (lokal, atau gratis di https://neon.tech).
+
+Setelah langkah persiapan di bawah selesai, ketiga bagian (backend, frontend, ai-service) bisa
+dijalankan sekaligus dari folder utama:
+
+```bash
+npm install      # sekali saja, memasang concurrently
+npm run dev      # Windows
+npm run dev:mac  # macOS/Linux
+```
 
 ### 1. Backend
 
@@ -95,7 +104,11 @@ Riwayat percakapan disimpan di tabel `ai_history` (jalankan `npm run db:schema` 
 Skema ada di `backend/db/schema.sql`: tabel `users` (dengan peran), `products`, `product_photos`,
 `transactions`, `expenses` (pengeluaran), dan `ai_history`.
 
-`npm run db:schema` dan `npm run db:seed` aman dijalankan ulang. Kalau `schema.sql` berubah,
+Modal dicatat per belanja di Riwayat, tab Pengeluaran, bukan per porsi. Untuk demo, `npm run db:contoh` mengubah modal
+per porsi dari dataset contoh menjadi catatan modal per bulan dan mengisi contoh pengeluaran 3 bulan terakhir
+(ditandai "data contoh"; bulan berjalan tidak diisi).
+
+`npm run db:schema`, `npm run db:seed`, dan `npm run db:contoh` aman dijalankan ulang. Kalau `schema.sql` berubah,
 jalankan `npm run db:schema` lagi untuk memperbarui database yang sudah ada.
 Untuk memakai file CSV lain dengan kolom yang sama:
 

@@ -11,7 +11,6 @@ export const MENU = {
     { to: '/penjualan', label: 'Catat Penjualan', pendek: 'Jual', icon: 'cart' },
     { to: '/riwayat', label: 'Riwayat', pendek: 'Riwayat', icon: 'history' },
     { to: '/menu', label: 'Menu & Harga', pendek: 'Menu', icon: 'box' },
-    { to: '/pengeluaran', label: 'Pengeluaran', icon: 'wallet', lainnya: true },
     { to: '/pengguna', label: 'Pengguna', icon: 'user', lainnya: true },
   ],
   kasir: [
@@ -112,7 +111,7 @@ export default function Layout() {
 
   useEffect(() => { setLembar(false); }, [pathname]);
   // Halaman yang dibuka dari Lainnya tetap menandai Lainnya di menu bawah
-  const aktifBawah = (m, isActive) => isActive || (m.to === '/lainnya' && ['/pengeluaran', '/pengguna', '/bantuan'].includes(pathname));
+  const aktifBawah = (m, isActive) => isActive || (m.to === '/lainnya' && ['/pengguna', '/bantuan'].includes(pathname));
 
   return (
     <AsistenProvider>

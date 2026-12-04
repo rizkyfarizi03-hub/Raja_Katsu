@@ -1,0 +1,12 @@
+{
+  "name": "raja-katsu",
+  "private": true,
+  "description": "Menjalankan backend, frontend, dan ai-service sekaligus untuk pengembangan",
+  "scripts": {
+    "dev": "concurrently -k -n backend,frontend,ai -c yellow,cyan,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"cd ai-service && .venv\\Scripts\\python -m uvicorn app:app --port 8001\"",
+    "dev:mac": "concurrently -k -n backend,frontend,ai -c yellow,cyan,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"cd ai-service && .venv/bin/python -m uvicorn app:app --port 8001\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

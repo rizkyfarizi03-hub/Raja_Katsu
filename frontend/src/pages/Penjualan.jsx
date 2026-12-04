@@ -48,7 +48,7 @@ function TileMenu({ p, qty, onQty }) {
           <Icon name="plus" size={18} /> Tambah
         </button>
       ) : (
-        <Stepper qty={qty} onChange={onQty} name={p.name} full />
+        <Stepper qty={qty} onChange={onQty} name={p.name} full editable />
       )}
     </div>
   );

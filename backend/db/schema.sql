@@ -96,16 +96,31 @@ CREATE TABLE IF NOT EXISTS ai_history (
 );
 CREATE INDEX IF NOT EXISTS idx_ai_history_user ON ai_history (user_id, created_at);
 
--- Pengeluaran usaha di luar modal menu (gaji, listrik, gas, sewa, dll). Khusus admin.
--- Bisa dicatat tiap kali bayar atau sekali sebulan (total). Dipakai untuk menghitung laba bersih.
+-- Modal dan pengeluaran warung, dicatat oleh admin.
+-- kind 'modal'       = belanja untuk berjualan (bahan, kemasan). Dipakai untuk laba kotor.
+-- kind 'pengeluaran' = biaya operasional (gaji, listrik, gas, sewa). Dipakai untuk laba bersih.
+-- for_category       = kategori menu yang dibelanjakan (khusus modal). Kosong = untuk semua menu.
 CREATE TABLE IF NOT EXISTS expenses (
-  id         SERIAL PRIMARY KEY,
-  date       DATE         NOT NULL,
-  category   VARCHAR(20)  NOT NULL CHECK (category IN ('Gaji', 'Listrik', 'Gas', 'Sewa', 'Bahan', 'Lainnya')),
-  amount     INTEGER      NOT NULL CHECK (amount > 0),
-  note       VARCHAR(200),
-  created_by INTEGER      REFERENCES users(id),
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  id           SERIAL PRIMARY KEY,
+  date         DATE         NOT NULL,
+  kind         VARCHAR(12)  NOT NULL DEFAULT 'pengeluaran' CHECK (kind IN ('modal', 'pengeluaran')),
+  category     VARCHAR(20)  NOT NULL,
+  for_category VARCHAR(50),
+  amount       INTEGER      NOT NULL CHECK (amount > 0),
+  note         VARCHAR(200),
+  created_by   INTEGER      REFERENCES users(id),
+  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+-- Memperbarui tabel versi sebelumnya (tanpa kind dan for_category)
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS kind VARCHAR(12) NOT NULL DEFAULT 'pengeluaran';
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS for_category VARCHAR(50);
+ALTER TABLE expenses DROP CONSTRAINT IF EXISTS expenses_category_check;
+ALTER TABLE expenses DROP CONSTRAINT IF EXISTS expenses_kind_check;
+UPDATE expenses SET kind = 'modal' WHERE category = 'Bahan' AND kind = 'pengeluaran';
+ALTER TABLE expenses ADD CONSTRAINT expenses_kind_check CHECK (kind IN ('modal', 'pengeluaran'));
+ALTER TABLE expenses ADD CONSTRAINT expenses_category_check CHECK (
+  (kind = 'modal' AND category IN ('Bahan', 'Kemasan', 'Lainnya')) OR
+  (kind = 'pengeluaran' AND category IN ('Gaji', 'Listrik', 'Gas', 'Sewa', 'Lainnya'))
 );
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses (date);

@@ -47,8 +47,14 @@ class BusinessSummary(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     revenue: int = Field(ge=0)
+    # cost = modal (belanja bahan/kemasan) yang dicatat pada periode, gross_profit = revenue - cost
     cost: int = Field(ge=0)
     gross_profit: int
+    # expenses = pengeluaran operasional yang dicatat, net_profit = gross_profit - expenses
+    expenses: int = 0
+    net_profit: int | None = None
+    # Perkiraan laba memakai rasio modal/pengeluaran per bulan, untuk periode pendek (hari/minggu)
+    estimate: dict[str, Any] | None = None
     units_sold: int = Field(ge=0)
     transaction_lines: int = Field(ge=0)
     orders: int = Field(ge=0)
@@ -62,8 +68,9 @@ class ProductSales(BaseModel):
     category: str
     units_sold: int = Field(ge=0)
     revenue: int = Field(ge=0)
-    cost: int = Field(ge=0)
-    gross_profit: int
+    # Laba per menu tidak tersedia lagi karena modal dicatat per belanja, bukan per porsi
+    cost: int | None = None
+    gross_profit: int | None = None
     transaction_lines: int = Field(ge=0)
     orders: int = Field(ge=0)
 

@@ -90,6 +90,85 @@ function BarisLaba({ label, children }) {
   );
 }
 
+// Angka asli dipakai untuk tampilan Bulan. Untuk Hari/Minggu dipakai perkiraan dari rasio modal dan
+// pengeluaran per bulan, karena belanja dan gaji tidak dicatat setiap hari.
+export function HitunganLaba({ s, periode, bulanan, keBulan }) {
+  const e = s.estimate;
+  const pakai = bulanan ? s : e;
+  // Rupiah dengan tanda minus di depan, misalnya −Rp9.760.500
+  const rp = (n) => (n < 0 ? `−${rupiah(-n)}` : rupiah(n));
+  const kosong = bulanan ? !s.modal && !s.expenses : !e;
+  const bersih = pakai?.net_profit ?? 0;
+  const label = (teks) => (bulanan ? teks : `Perkiraan ${teks.toLowerCase()}`);
+
+  return (
+    <div className="card p-5 sm:p-7">
+      <h2 className="mb-2 text-[15px] text-saus-2">Hitungan laba {periode}</h2>
+      <BarisLaba label="Uang masuk">{rupiah(s.revenue)}</BarisLaba>
+      {kosong ? (
+        <p className="mt-3 rounded-[14px] bg-panko-muda px-4 py-3 text-sm leading-relaxed">
+          {bulanan ? 'Belum ada modal dan pengeluaran yang dicatat bulan ini.' : 'Belum ada modal dan pengeluaran yang dicatat.'}{' '}
+          Catat belanja bahan, gaji, listrik, gas, dan sewa di <Link to="/riwayat?tab=pengeluaran" className="tautan">Riwayat, tab Pengeluaran</Link> supaya laba bisa dihitung.
+        </p>
+      ) : (
+        <>
+          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">{label('Modal (bahan, kemasan)')}</Link>}>− {rupiah(pakai.modal)}</BarisLaba>
+          <div className="my-2 border-t-2 border-saus" />
+          <BarisLaba label={<span className={`font-bold ${pakai.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>{label(pakai.gross_profit < 0 ? 'Rugi kotor' : 'Laba kotor')}</span>}>
+            <span className={pakai.gross_profit < 0 ? 'text-ume' : ''}>{rp(pakai.gross_profit)}</span>
+          </BarisLaba>
+          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">{label('Biaya operasional')}</Link>}>− {rupiah(pakai.expenses)}</BarisLaba>
+          <div className="my-2 border-t-2 border-saus" />
+          <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+            <span className={`text-[17px] font-bold ${bersih < 0 ? 'text-ume' : 'text-daun'}`}>{label(bersih < 0 ? 'Rugi bersih' : 'Laba bersih')}</span>
+            <span className={`font-display text-[36px] font-black leading-none sm:text-[40px] ${bersih < 0 ? 'text-ume' : 'text-daun'}`}>
+              {rupiah(Math.abs(bersih))}
+            </span>
+          </p>
+          <p className="mt-2 text-[13px] leading-relaxed text-saus-2">
+            {bulanan ? (
+              <>
+                Dari belanja dan pengeluaran yang dicatat bulan ini.
+                {s.month_in_progress && ' Bulan ini belum selesai: gaji dan sewa sebulan mungkin sudah dicatat, tapi uang masuknya baru sampai hari ini.'}
+              </>
+            ) : (
+              <>
+                Perkiraan memakai perbandingan modal dan pengeluaran dengan uang masuk
+                {e.modal_basis_month ? ` bulan ${bulanTahun(`${e.modal_basis_month}-01`)}` : ''}, karena belanja dan gaji tidak dicatat setiap hari.
+                {(s.modal > 0 || s.expenses > 0) && <> Yang dicatat {periode}: modal {rupiah(s.modal)}, pengeluaran {rupiah(s.expenses)}.</>}{' '}
+                <button className="tautan cursor-pointer" onClick={keBulan}>Lihat angka bulanan</button>
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Laba kotor per kategori menu (tampilan Bulan). Muncul kalau ada modal yang dicatat.
+function LabaKategori({ rows, periode }) {
+  const max = Math.max(...rows.map((r) => Math.abs(r.gross_profit)), 1);
+  return (
+    <div className="card p-5 sm:p-7">
+      <h2 className="text-[17px] font-bold">Laba kotor per kategori {periode}</h2>
+      <p className="mb-4 text-[13px] text-saus-3">Modal untuk semua menu dibagi sesuai uang masuk tiap kategori.</p>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.category} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
+            <span className="font-semibold">{r.category}</span>
+            <span className={`text-right font-bold ${r.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>{rupiah(r.gross_profit)}</span>
+            <span className="col-span-2 h-2.5 rounded-full bg-garis">
+              <span className={`block h-2.5 rounded-full ${r.gross_profit < 0 ? 'bg-ume' : 'bg-daun'}`} style={{ width: `${(Math.abs(r.gross_profit) / max) * 100}%` }} />
+            </span>
+            <span className="col-span-2 text-[13px] text-saus-3">Uang masuk {rupiah(r.revenue)}, modal {rupiah(r.modal)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Beranda() {
   const { user } = useAuth();
   const today = isoDate();
@@ -220,43 +299,8 @@ export default function Beranda() {
               )}
             </div>
 
-            {/* Hitungan laba: laba kotor, pengeluaran, dan laba bersih (penuh di tampilan Bulan) */}
-            <div className="card p-5 sm:p-7">
-              <h2 className="mb-2 text-[15px] text-saus-2">Hitungan laba {periode}</h2>
-              <BarisLaba label="Uang masuk">{rupiah(d.summary.revenue)}</BarisLaba>
-              <BarisLaba label="Modal menu terjual">− {rupiah(d.summary.cost)}</BarisLaba>
-              <div className="my-2 border-t-2 border-saus" />
-              {mode === 'bulan' ? (
-                <>
-                  <BarisLaba label={<span className="font-bold text-daun">Laba kotor</span>}>{rupiah(d.summary.profit)}</BarisLaba>
-                  <BarisLaba label={<Link to="/pengeluaran" className="tautan">Pengeluaran</Link>}>− {rupiah(d.summary.expenses)}</BarisLaba>
-                  <div className="my-2 border-t-2 border-saus" />
-                  <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-                    <span className={`text-[17px] font-bold ${d.summary.net_profit < 0 ? 'text-ume' : 'text-daun'}`}>{d.summary.net_profit < 0 ? 'Rugi bersih' : 'Laba bersih'}</span>
-                    <span className={`font-display text-[36px] font-black leading-none sm:text-[40px] ${d.summary.net_profit < 0 ? 'text-ume' : 'text-daun'}`}>
-                      {rupiah(Math.abs(d.summary.net_profit))}
-                    </span>
-                  </p>
-                  <p className="mt-2 text-[13px] text-saus-2">
-                    {d.summary.expenses
-                      ? 'Laba kotor dikurangi gaji, listrik, gas, sewa, dan biaya lain yang dicatat di Pengeluaran.'
-                      : <>Belum ada pengeluaran tercatat bulan ini. Catat gaji, listrik, gas, dan sewa di <Link to="/pengeluaran" className="tautan">Pengeluaran</Link>.</>}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-                    <span className="text-[17px] font-bold text-daun">Laba kotor</span>
-                    <span className="font-display text-[36px] font-black leading-none text-daun sm:text-[40px]">{rupiah(d.summary.profit)}</span>
-                  </p>
-                  <BarisLaba label={<Link to="/pengeluaran" className="tautan">Pengeluaran {periode}</Link>}>− {rupiah(d.summary.expenses)}</BarisLaba>
-                  <p className="mt-2 text-[13px] text-saus-2">
-                    Laba bersih dihitung per bulan, karena gaji dan sewa biasanya dibayar sebulan sekali.{' '}
-                    <button className="tautan cursor-pointer" onClick={() => setMode('bulan')}>Lihat per bulan</button>
-                  </p>
-                </>
-              )}
-            </div>
+            {/* Hitungan laba: uang masuk - modal = laba kotor, laba kotor - pengeluaran = laba bersih */}
+            <HitunganLaba s={d.summary} periode={periode} bulanan={mode === 'bulan'} keBulan={() => setMode('bulan')} />
           </div>
 
           <Link to="/penjualan" className="btn-primary w-full sm:hidden">
@@ -289,6 +333,10 @@ export default function Beranda() {
                   </ol>
                 </div>
               </div>
+
+              {mode === 'bulan' && d.summary.modal > 0 && d.summary.by_category.length > 1 && (
+                <LabaKategori rows={d.summary.by_category} periode={periode} />
+              )}
 
               <div className="card px-5 py-5 sm:px-7">
                 <div className="mb-2 flex items-center justify-between gap-3">

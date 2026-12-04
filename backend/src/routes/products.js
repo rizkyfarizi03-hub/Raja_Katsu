@@ -51,7 +51,8 @@ router.get('/', validate(productQuery, 'query'), wrap(async (req, res) => {
 }));
 
 router.post('/', requireRole('admin'), validate(productSchema), wrap(async (req, res) => {
-  const { name, category, unit_price, unit_cost, photo } = req.body;
+  // Modal per porsi tidak dipakai lagi (modal dicatat per belanja di Pengeluaran), jadi boleh kosong.
+  const { name, category, unit_price, unit_cost = 0, photo } = req.body;
   const { rows } = await query(
     'INSERT INTO products (name, category, unit_price, unit_cost) VALUES ($1, $2, $3, $4) RETURNING id',
     [name, category, unit_price, unit_cost]
@@ -63,9 +64,9 @@ router.post('/', requireRole('admin'), validate(productSchema), wrap(async (req,
 router.put('/:id', requireRole('admin'), validate(idParam, 'params'), validate(productSchema), wrap(async (req, res) => {
   const { name, category, unit_price, unit_cost, is_active = true, photo } = req.body;
   const { rows } = await query(
-    `UPDATE products SET name = $1, category = $2, unit_price = $3, unit_cost = $4, is_active = $5, updated_at = now()
+    `UPDATE products SET name = $1, category = $2, unit_price = $3, unit_cost = COALESCE($4, unit_cost), is_active = $5, updated_at = now()
      WHERE id = $6 AND deleted_at IS NULL RETURNING id`,
-    [name, category, unit_price, unit_cost, is_active, req.params.id]
+    [name, category, unit_price, unit_cost ?? null, is_active, req.params.id]
   );
   if (!rows[0]) throw new AppError(404, 'Menu tidak ditemukan.');
   await savePhoto(rows[0].id, photo);

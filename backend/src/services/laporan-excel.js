@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { query } from '../db.js';
 import { buildFilter } from '../routes/transactions.js';
 import { listExpenses } from '../routes/expenses.js';
+import { hitungLaba, labaPerKategori } from './laba.js';
 
 // Laporan penjualan dan keuangan dalam satu file Excel, untuk diunduh pemilik usaha.
 const FROM = 'FROM transactions t JOIN products p ON p.id = t.product_id';
@@ -39,18 +40,20 @@ const tabel = (wb, nama, kolom, baris, total) => {
   return ws;
 };
 
-export const buildReportWorkbook = async ({ from, to } = {}) => {
+export const buildReportWorkbook = async ({ from, to } = {}, hariIni) => {
   const { where, params } = buildFilter({ from, to });
-  const [sum, perHari, perMenu, perBayar, pengeluaran] = await Promise.all([
+  const [sum, perHari, perMenu, perBayar, catatan, laba, perKategori] = await Promise.all([
     query(`SELECT ${SUMS} ${FROM} ${where}`, params),
     query(`SELECT t.date, ${SUMS} ${FROM} ${where} GROUP BY t.date ORDER BY t.date`, params),
     query(`SELECT p.name, p.category, ${SUMS} ${FROM} ${where} GROUP BY p.id ORDER BY revenue DESC`, params),
     query(`SELECT t.payment_method, ${SUMS} ${FROM} ${where} GROUP BY 1 ORDER BY revenue DESC`, params),
     listExpenses({ from, to }),
+    hitungLaba({ from, to }, hariIni),
+    labaPerKategori({ from, to }),
   ]);
   const s = sum.rows[0];
-  const biaya = pengeluaran.reduce((n, e) => n + e.amount, 0);
   const periode = from || to ? `${from ? tanggal(from) : 'Awal'} sampai ${to ? tanggal(to) : 'sekarang'}` : 'Semua data';
+  const abuAbu = { italic: true, color: { argb: 'FF7A6556' } };
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Raja Katsu';
@@ -58,47 +61,46 @@ export const buildReportWorkbook = async ({ from, to } = {}) => {
 
   // 1. Ringkasan
   const ws = wb.addWorksheet('Ringkasan');
-  ws.columns = [{ width: 34 }, { width: 22 }];
+  ws.columns = [{ width: 40 }, { width: 22 }];
   ws.addRow(['Laporan Penjualan dan Keuangan Raja Katsu']).font = { bold: true, size: 14 };
   ws.addRow([`Periode: ${periode}`]);
   ws.addRow([`Dibuat: ${tanggal(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10))}`]).font = { color: { argb: 'FF7A6556' } };
   ws.addRow([]);
-  const isi = [
-    ['Jumlah penjualan', Number(s.orders), false],
-    ['Porsi terjual', Number(s.units_sold), false],
-    ['Uang masuk', Number(s.revenue), true],
-    ['Modal menu terjual', Number(s.cost), true],
-    ['Laba kotor', Number(s.profit), true],
-    ['Pengeluaran (gaji, listrik, gas, sewa, dll)', biaya, true],
-    ['Laba bersih', Number(s.profit) - biaya, true],
-  ];
-  for (const [label, nilai, rupiah] of isi) {
+  const baris = (label, nilai, { rupiah = true, tebal = false } = {}) => {
     const r = ws.addRow([label, nilai]);
-    if (rupiah) r.getCell(2).numFmt = RP;
-    else r.getCell(2).numFmt = '#,##0';
-    if (label.startsWith('Laba')) r.font = { bold: true, color: { argb: 'FF3A682C' } };
-  }
+    r.getCell(2).numFmt = rupiah ? RP : '#,##0';
+    if (tebal) r.font = { bold: true, color: { argb: nilai < 0 ? 'FFA8323E' : 'FF3A682C' } };
+  };
+  baris('Jumlah penjualan', Number(s.orders), { rupiah: false });
+  baris('Porsi terjual', Number(s.units_sold), { rupiah: false });
+  baris('Uang masuk', Number(s.revenue));
+  baris('Modal (belanja bahan dan kemasan)', laba.modal);
+  baris('Laba kotor', laba.gross_profit, { tebal: true });
+  baris('Pengeluaran (gaji, listrik, gas, sewa, dll)', laba.expenses);
+  baris(laba.net_profit < 0 ? 'Rugi bersih' : 'Laba bersih', laba.net_profit, { tebal: true });
   ws.addRow([]);
-  ws.addRow(['Laba kotor = uang masuk dikurangi modal menu. Laba bersih = laba kotor dikurangi pengeluaran.']).font = { italic: true, color: { argb: 'FF7A6556' } };
-  ws.addRow(['Penjualan yang dibatalkan tidak dihitung.']).font = { italic: true, color: { argb: 'FF7A6556' } };
+  ws.addRow(['Laba kotor = uang masuk dikurangi modal. Laba bersih = laba kotor dikurangi pengeluaran.']).font = abuAbu;
+  ws.addRow(['Modal dan pengeluaran dihitung dari yang dicatat pada periode ini. Untuk hasil paling tepat, lihat laporan per bulan.']).font = abuAbu;
+  ws.addRow(['Penjualan yang dibatalkan tidak dihitung.']).font = abuAbu;
+  if (laba.estimate) {
+    ws.addRow([]);
+    ws.addRow(['Perkiraan memakai rasio modal dan pengeluaran per bulan']).font = { bold: true };
+    baris('Perkiraan modal', laba.estimate.modal);
+    baris('Perkiraan laba kotor', laba.estimate.gross_profit, { tebal: true });
+    baris('Perkiraan pengeluaran', laba.estimate.expenses);
+    baris('Perkiraan laba bersih', laba.estimate.net_profit, { tebal: true });
+  }
 
   // 2. Per hari
-  const hari = perHari.rows;
   tabel(wb, 'Per hari', [
     { header: 'Tanggal', key: 'tanggal', width: 20 },
     { header: 'Hari', key: 'hari', width: 10 },
     { header: 'Penjualan', key: 'orders', width: 11 },
     { header: 'Porsi', key: 'units', width: 9 },
     { header: 'Uang masuk', key: 'revenue', width: 16, rupiah: true },
-    { header: 'Modal', key: 'cost', width: 16, rupiah: true },
-    { header: 'Laba kotor', key: 'profit', width: 16, rupiah: true },
-  ], hari.map((r) => ({
-    tanggal: tanggal(r.date), hari: namaHari(r.date), orders: Number(r.orders), units: Number(r.units_sold),
-    revenue: Number(r.revenue), cost: Number(r.cost), profit: Number(r.profit),
-  })), {
-    tanggal: 'Total', orders: Number(s.orders), units: Number(s.units_sold),
-    revenue: Number(s.revenue), cost: Number(s.cost), profit: Number(s.profit),
-  });
+  ], perHari.rows.map((r) => ({
+    tanggal: tanggal(r.date), hari: namaHari(r.date), orders: Number(r.orders), units: Number(r.units_sold), revenue: Number(r.revenue),
+  })), { tanggal: 'Total', orders: Number(s.orders), units: Number(s.units_sold), revenue: Number(s.revenue) });
 
   // 3. Per menu
   tabel(wb, 'Per menu', [
@@ -106,14 +108,19 @@ export const buildReportWorkbook = async ({ from, to } = {}) => {
     { header: 'Kategori', key: 'category', width: 14 },
     { header: 'Porsi', key: 'units', width: 9 },
     { header: 'Uang masuk', key: 'revenue', width: 16, rupiah: true },
-    { header: 'Modal', key: 'cost', width: 16, rupiah: true },
-    { header: 'Laba kotor', key: 'profit', width: 16, rupiah: true },
-  ], perMenu.rows.map((r) => ({
-    name: r.name, category: r.category, units: Number(r.units_sold),
-    revenue: Number(r.revenue), cost: Number(r.cost), profit: Number(r.profit),
-  })));
+  ], perMenu.rows.map((r) => ({ name: r.name, category: r.category, units: Number(r.units_sold), revenue: Number(r.revenue) })));
 
-  // 4. Per cara bayar
+  // 4. Per kategori (laba kotor per kategori menu)
+  const wk = tabel(wb, 'Per kategori', [
+    { header: 'Kategori', key: 'category', width: 18 },
+    { header: 'Uang masuk', key: 'revenue', width: 16, rupiah: true },
+    { header: 'Modal', key: 'modal', width: 16, rupiah: true },
+    { header: 'Laba kotor', key: 'profit', width: 16, rupiah: true },
+  ], perKategori.map((k) => ({ category: k.category, revenue: k.revenue, modal: k.modal, profit: k.gross_profit })));
+  wk.addRow([]);
+  wk.addRow(['Modal yang dicatat untuk kategori tertentu masuk ke kategori itu. Modal untuk semua menu dibagi sesuai porsi uang masuk.']).font = abuAbu;
+
+  // 5. Per cara bayar
   tabel(wb, 'Per cara bayar', [
     { header: 'Cara bayar', key: 'cara', width: 14 },
     { header: 'Penjualan', key: 'orders', width: 11 },
@@ -121,16 +128,19 @@ export const buildReportWorkbook = async ({ from, to } = {}) => {
   ], perBayar.rows.map((r) => ({ cara: CARA_BAYAR[r.payment_method] || r.payment_method, orders: Number(r.orders), revenue: Number(r.revenue) })),
   { cara: 'Total', orders: Number(s.orders), revenue: Number(s.revenue) });
 
-  // 5. Pengeluaran
-  tabel(wb, 'Pengeluaran', [
+  // 6. Modal dan pengeluaran
+  tabel(wb, 'Modal & pengeluaran', [
     { header: 'Tanggal', key: 'tanggal', width: 20 },
+    { header: 'Dicatat sebagai', key: 'kind', width: 16 },
     { header: 'Jenis', key: 'category', width: 12 },
+    { header: 'Untuk kategori', key: 'untuk', width: 16 },
     { header: 'Jumlah', key: 'amount', width: 16, rupiah: true },
     { header: 'Catatan', key: 'note', width: 36 },
     { header: 'Dicatat oleh', key: 'oleh', width: 16 },
-  ], [...pengeluaran].reverse().map((e) => ({
-    tanggal: tanggal(e.date), category: e.category, amount: e.amount, note: e.note || '', oleh: e.created_by_name || '',
-  })), { tanggal: 'Total', amount: biaya });
+  ], [...catatan].reverse().map((e) => ({
+    tanggal: tanggal(e.date), kind: e.kind === 'modal' ? 'Modal' : 'Pengeluaran', category: e.category,
+    untuk: e.kind === 'modal' ? e.for_category || 'Semua menu' : '', amount: e.amount, note: e.note || '', oleh: e.created_by_name || '',
+  })));
 
   return wb.xlsx.writeBuffer();
 };

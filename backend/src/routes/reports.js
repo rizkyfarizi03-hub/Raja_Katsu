@@ -7,7 +7,7 @@ import { rangeQuery, topQuery, trendQuery } from '../validators/schemas.js';
 import { buildFilter } from './transactions.js';
 import { jakartaNow } from './orders.js';
 import { getInsights } from '../services/insights.js';
-import { totalExpenses } from './expenses.js';
+import { hitungLaba, labaPerKategori } from '../services/laba.js';
 import { buildReportWorkbook } from '../services/laporan-excel.js';
 
 const router = Router();
@@ -44,14 +44,19 @@ router.get('/recap-today', wrap(async (req, res) => {
 // Semua laporan di bawah ini memuat modal dan laba, jadi khusus admin.
 router.use(requireRole('admin'));
 
-// Ringkasan: pendapatan, modal, laba kotor, jumlah terjual, jumlah baris, jumlah pesanan
+// Ringkasan: uang masuk, jumlah terjual, modal (belanja), pengeluaran, laba kotor, laba bersih,
+// angka perkiraan untuk periode pendek, dan laba kotor per kategori menu.
 router.get('/summary', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   const { where, params } = buildFilter(req.validQuery);
-  const { rows: [s] } = await query(`SELECT ${SUMS} ${FROM} ${where}`, params);
-  s.margin_percent = s.revenue ? Math.round((s.profit / s.revenue) * 1000) / 10 : 0;
-  // Laba bersih = laba kotor dikurangi pengeluaran (gaji, listrik, gas, sewa, dll) pada tanggal yang sama
-  s.expenses = await totalExpenses(req.validQuery);
-  s.net_profit = s.profit - s.expenses;
+  const { rows: [s] } = await query(
+    `SELECT COALESCE(SUM(t.revenue), 0) AS revenue, COALESCE(SUM(t.units_sold), 0) AS units_sold,
+            COUNT(*) AS transactions, COUNT(DISTINCT t.order_code) AS orders ${FROM} ${where}`, params
+  );
+  const { date: hariIni } = await jakartaNow();
+  const [laba, by_category] = await Promise.all([hitungLaba(req.validQuery, hariIni), labaPerKategori(req.validQuery)]);
+  Object.assign(s, laba);
+  s.margin_percent = s.revenue ? Math.round((s.gross_profit / s.revenue) * 1000) / 10 : 0;
+  s.by_category = by_category;
   res.json({ status: 'success', data: s });
 }));
 
@@ -97,7 +102,8 @@ router.get('/insights', validate(rangeQuery, 'query'), wrap(async (req, res) => 
 // Laporan Excel untuk pemilik: ringkasan, per hari, per menu, per cara bayar, pengeluaran
 router.get('/export', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   const { from, to } = req.validQuery;
-  const buffer = await buildReportWorkbook({ from, to });
+  const { date: hariIni } = await jakartaNow();
+  const buffer = await buildReportWorkbook({ from, to }, hariIni);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="laporan_raja_katsu_${from || 'awal'}_${to || 'akhir'}.xlsx"`);
   res.send(Buffer.from(buffer));

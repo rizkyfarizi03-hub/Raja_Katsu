@@ -200,7 +200,7 @@ Semua menerima `from` dan `to` (opsional).
 | Method | Endpoint | Peran | Keterangan |
 |---|---|---|---|
 | GET | `/reports/recap-today` | semua | Rekap hari ini untuk tutup kasir: `{ date, revenue, orders, by_payment: [{ payment_method, revenue, orders }] }` |
-| GET | `/reports/summary` | admin | `{ revenue, cost, profit, units_sold, transactions, orders, margin_percent, expenses, net_profit }`. `expenses` = total pengeluaran pada rentang tanggal, `net_profit` = `profit - expenses` |
+| GET | `/reports/summary` | admin | `{ revenue, units_sold, transactions, orders, modal, expenses, gross_profit, net_profit, margin_percent, month_in_progress, estimate, by_category }`. `modal` = belanja yang dicatat, `gross_profit = revenue - modal`, `net_profit = gross_profit - expenses`. `estimate` = perkiraan memakai rasio modal/pengeluaran per bulan (untuk hari/minggu): `{ modal, expenses, gross_profit, net_profit, modal_basis_month, expenses_basis_month }` atau `null`. `by_category` = laba kotor per kategori menu `[{ category, revenue, modal, gross_profit }]` |
 | GET | `/reports/export` | admin | `?from&to`. File Excel (.xlsx) berisi sheet Ringkasan, Per hari, Per menu, Per cara bayar, Pengeluaran |
 | GET | `/reports/trend` | admin | `?group=day` atau `month`. Daftar `{ period, revenue, cost, profit, units_sold, transactions, orders }` |
 | GET | `/reports/by-category` | admin | Per kategori |
@@ -210,14 +210,18 @@ Semua menerima `from` dan `to` (opsional).
 
 `transactions` = jumlah baris (satu per menu), `orders` = jumlah pesanan.
 
-### Pengeluaran (khusus admin)
+### Modal dan pengeluaran (khusus admin)
+
+Modal dicatat per belanja (bukan per porsi). Kolom `unit_cost` di transaksi baru diisi 0.
 
 | Method | Endpoint | Akses | Keterangan |
 |---|---|---|---|
-| GET | `/expenses` | admin | `?from&to`. Daftar pengeluaran terbaru dulu. `meta: { total, by_category: [{ category, amount }] }` |
-| POST | `/expenses` | admin | Body `{ date, category, amount, note? }`. `category`: `Gaji`, `Listrik`, `Gas`, `Sewa`, `Bahan`, `Lainnya`. `amount` > 0 |
+| GET | `/expenses` | admin | `?from&to`. Daftar catatan terbaru dulu. `meta: { modal: { total, by_category }, pengeluaran: { total, by_category } }` |
+| POST | `/expenses` | admin | Body `{ kind, date, category, for_category?, amount, note? }`. `kind`: `modal` (category `Bahan`, `Kemasan`, `Lainnya`; `for_category` = kategori menu, kosong = semua menu) atau `pengeluaran` (category `Gaji`, `Listrik`, `Gas`, `Sewa`, `Lainnya`). `amount` > 0 |
 | PUT | `/expenses/:id` | admin | Body sama dengan POST |
-| DELETE | `/expenses/:id` | admin | Menghapus satu pengeluaran |
+| DELETE | `/expenses/:id` | admin | Menghapus satu catatan |
+
+`GET /transactions/export`: kolom `Unit_Cost` berisi modal per porsi kalau tercatat (data awal). Untuk penjualan baru diisi perkiraan = harga jual x (modal bulan itu / uang masuk bulan itu), atau 0 kalau bulan itu belum ada catatan modal.
 
 ### Asisten AI (khusus admin)
 
