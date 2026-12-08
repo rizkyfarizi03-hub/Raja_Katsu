@@ -60,6 +60,7 @@ Temuan tambahan dan rekomendasi lengkap ada di bagian akhir notebook.
 
 ## Catatan
 
-- Data transaksi berasal dari dataset dummy Kaggle "dataset-penjualan-dummy", bukan data penjualan asli Raja Katsu.
+- Data transaksi berasal dari dataset dummy Kaggle ([dataset-penjualan-dummy](https://www.kaggle.com/datasets/hafidzunalimaljazari/dataset-penjualan-dummy)), bukan data penjualan asli Raja Katsu. 
 - Kolom `Unit_Cost` (modal per produk) adalah **asumsi** sebesar 45–60% dari harga jual, sehingga angka laba kotor dan margin merupakan perkiraan. Peringkat laba kotor perlu dicek ulang setelah modal asli dari Raja Katsu tersedia.
 - Pesanan dengan lebih dari 10 porsi dalam satu transaksi dihitung sebagai pesanan besar.
+- Analisis ini memakai dataset 1 Jan 2025 – 31 Okt 2026 dengan Unit_Cost asumsi (45–60% harga jual). Sejak Desember 2026 aplikasi mencatat modal per belanja, bukan per porsi, sehingga laba per produk tidak tersedia untuk data baru. Untuk data baru, aplikasi menghitung laba kotor per kategori menu dan laba total per bulan.
