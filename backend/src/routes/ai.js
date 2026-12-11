@@ -24,7 +24,7 @@ const simpan = async (userId, role, content, source = null) =>
     [userId, role, content, source]
   )).rows[0];
 
-// Meneruskan pertanyaan ke layanan AI. Kontrak request/response ada di docs/api-contract.md bagian Asisten AI.
+// Meneruskan pertanyaan ke layanan AI. Kontrak request/response ada di README.md bagian Asisten AI.
 const tanyaLayananAI = async (user, question, history, businessContext) => {
   const timeout = Number(process.env.AI_TIMEOUT_MS) || 20000;
   const ctrl = new AbortController();

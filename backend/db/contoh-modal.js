@@ -1,5 +1,6 @@
 // Mengubah modal per porsi dari data contoh (dataset dummy) menjadi catatan Modal per bulan,
-// lalu mengisi contoh pengeluaran (gaji, sewa, listrik, gas) untuk 3 bulan terakhir yang punya penjualan.
+// lalu mengisi contoh pengeluaran (gaji, sewa, listrik, gas) untuk 3 bulan terakhir yang penjualannya cukup
+// (minimal 7 hari ada penjualan), supaya bulan uji coba tidak ikut diberi gaji dan sewa sebulan penuh.
 // Hanya untuk data contoh/demo. Bulan berjalan tidak diisi supaya tidak bercampur dengan catatan asli.
 // Aman dijalankan ulang: bulan yang sudah punya modal/pengeluaran dilewati.
 //   npm run db:contoh
@@ -36,10 +37,11 @@ try {
   }
   console.log(`${modal.length} bulan diberi catatan modal.`);
 
-  // 2. Contoh pengeluaran untuk 3 bulan terakhir yang punya penjualan
+  // 2. Contoh pengeluaran untuk 3 bulan terakhir yang penjualannya cukup (minimal 7 hari ada penjualan)
   const { rows: bulan } = await client.query(
-    `SELECT DISTINCT to_char(date, 'YYYY-MM') AS bulan FROM transactions
-     WHERE voided_at IS NULL AND to_char(date, 'YYYY-MM') < $1 ORDER BY 1 DESC LIMIT 3`, [bulan_ini]
+    `SELECT to_char(date, 'YYYY-MM') AS bulan FROM transactions
+     WHERE voided_at IS NULL AND to_char(date, 'YYYY-MM') < $1
+     GROUP BY 1 HAVING COUNT(DISTINCT date) >= 7 ORDER BY 1 DESC LIMIT 3`, [bulan_ini]
   );
   let diisi = 0;
   for (const { bulan: b } of bulan) {

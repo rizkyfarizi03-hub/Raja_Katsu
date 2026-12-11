@@ -30,13 +30,14 @@ Dashboard menampilkan:
 - laba bersih = laba kotor - pengeluaran
 - rekap metode pembayaran
 - produk terlaris
+- halaman Analisis (khusus admin) berisi prediksi kebutuhan stok, wawasan penjualan, dan laba kotor per kategori; Beranda hanya berisi ringkasan harian
 - wawasan penjualan dari hasil analisis tim Data Science
 - prediksi kebutuhan stok pesanan reguler (<= 10 porsi) menggunakan model ONNX Per Kategori x 7 Hari yang didisagregasi ke tampilan harian dan per menu, lengkap dengan grafik proyeksi dan filter rentang tanggal (khusus admin)
 
 Modal dicatat per belanja, bukan per porsi, sehingga laba tidak dihitung per menu.
-Laba paling tepat dilihat per bulan. Untuk hari dan minggu, dashboard menampilkan perkiraan laba
-memakai rasio modal dan pengeluaran per bulan.
-Admin bisa mengunduh laporan Excel dari dashboard.
+Laba bersih hanya dihitung per bulan, karena gaji, sewa, listrik, dan gas dibayar bulanan.
+Untuk hari dan minggu, dashboard hanya menampilkan perkiraan laba kotor: modal diperkirakan dari pola
+bulan sebelumnya yang sudah selesai dan punya penjualan minimal 7 hari.
 
 ## Riwayat Transaksi
 

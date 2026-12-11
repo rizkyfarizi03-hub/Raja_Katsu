@@ -4,8 +4,10 @@ import { query } from '../db.js';
 //   laba kotor  = uang masuk - modal (belanja bahan/kemasan)
 //   laba bersih = laba kotor - pengeluaran (gaji, listrik, gas, sewa)
 // Angka "asli" memakai modal dan pengeluaran yang dicatat pada rentang tanggal itu.
-// Karena belanja tidak terjadi tiap hari, untuk hari/minggu disediakan juga angka "perkiraan"
-// memakai rasio modal dan pengeluaran terhadap uang masuk pada bulan acuan.
+// Karena belanja tidak terjadi tiap hari, untuk hari/minggu disediakan juga "perkiraan" modal dan laba kotor
+// memakai rasio modal terhadap uang masuk pada bulan acuan. Modal ikut naik-turun dengan penjualan, jadi
+// wajar diperkirakan per hari. Pengeluaran operasional (gaji, sewa, listrik, gas) dibayar bulanan dan tidak
+// ikut penjualan, jadi tidak diperkirakan per hari: laba bersih hanya dihitung per bulan.
 
 const kondisiTanggal = (kolom, { from, to }, params) => {
   const cond = [];
@@ -19,6 +21,16 @@ const uangMasuk = async (range) => {
   const cond = ['t.voided_at IS NULL', ...kondisiTanggal('t.date', range, params)];
   const { rows: [r] } = await query(`SELECT COALESCE(SUM(t.revenue), 0) AS revenue FROM transactions t WHERE ${cond.join(' AND ')}`, params);
   return Number(r.revenue);
+};
+
+// Uang masuk dan jumlah hari yang ada penjualannya
+const penjualanBulan = async (range) => {
+  const params = [];
+  const cond = ['t.voided_at IS NULL', ...kondisiTanggal('t.date', range, params)];
+  const { rows: [r] } = await query(
+    `SELECT COALESCE(SUM(t.revenue), 0) AS revenue, COUNT(DISTINCT t.date) AS hari FROM transactions t WHERE ${cond.join(' AND ')}`, params
+  );
+  return { revenue: Number(r.revenue), hari: Number(r.hari) };
 };
 
 export const totalPerJenis = async (range) => {
@@ -41,27 +53,25 @@ const bulanSebelumnya = (s) => {
   return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
 };
 
-// Rasio modal dan pengeluaran terhadap uang masuk. Bulan acuan = bulan dari tanggal akhir.
-// Bulan yang sedang berjalan belum lengkap (gaji/sewa sebulan sudah dibayar, uang masuk baru sebagian),
-// jadi untuk bulan berjalan dipakai bulan sebelumnya dulu kalau ada catatannya.
-const rasioBulan = async (tanggalAcuan, hariIni) => {
-  const hasil = { modal: null, pengeluaran: null };
-  const bulanBerjalan = hariIni && tanggalAcuan.slice(0, 7) === hariIni.slice(0, 7);
-  const urutan = bulanBerjalan
-    ? [bulanSebelumnya(tanggalAcuan), awalBulan(tanggalAcuan)]
-    : [awalBulan(tanggalAcuan), bulanSebelumnya(tanggalAcuan)];
-  for (const bulan of urutan) {
+// Syarat bulan acuan untuk perkiraan
+export const MIN_HARI_ACUAN = 7; // minimal hari yang ada penjualannya
+const MAKS_MUNDUR = 3; // paling jauh 3 bulan ke belakang
+
+// Rasio modal terhadap uang masuk pada bulan acuan.
+// Bulan acuan harus sudah selesai dan datanya cukup (minimal MIN_HARI_ACUAN hari ada penjualan),
+// supaya bulan yang baru berjalan, bulan uji coba, atau bulan dengan sedikit penjualan tidak membuat
+// perkiraan melonjak (misalnya belanja sebulan dibagi ke uang masuk beberapa hari saja).
+// Dicari mulai dari bulan tanggal acuan (kalau sudah selesai) atau bulan sebelumnya, mundur paling jauh MAKS_MUNDUR bulan.
+const rasioModal = async (tanggalAcuan, hariIni) => {
+  const bulanBerjalan = hariIni && tanggalAcuan.slice(0, 7) >= hariIni.slice(0, 7);
+  let bulan = bulanBerjalan ? bulanSebelumnya(awalBulan(hariIni)) : awalBulan(tanggalAcuan);
+  for (let i = 0; i < MAKS_MUNDUR; i += 1, bulan = bulanSebelumnya(bulan)) {
     const range = { from: bulan, to: akhirBulan(bulan) };
-    const [revenue, total] = await Promise.all([uangMasuk(range), totalPerJenis(range)]);
-    if (!revenue) continue;
-    for (const jenis of ['modal', 'pengeluaran']) {
-      if (hasil[jenis] === null && total[jenis] > 0) {
-        hasil[jenis] = { ratio: total[jenis] / revenue, month: bulan.slice(0, 7) };
-      }
-    }
-    if (hasil.modal && hasil.pengeluaran) break;
+    const [{ revenue, hari }, total] = await Promise.all([penjualanBulan(range), totalPerJenis(range)]);
+    if (!revenue || hari < MIN_HARI_ACUAN || !total.modal) continue;
+    return { ratio: total.modal / revenue, month: bulan.slice(0, 7) };
   }
-  return hasil;
+  return null;
 };
 
 // Laba kotor per kategori menu: modal yang ditandai untuk kategori tertentu masuk ke kategori itu,
@@ -93,20 +103,10 @@ export const hitungLaba = async ({ from, to } = {}, hariIni) => {
   const [revenue, total] = await Promise.all([uangMasuk(range), totalPerJenis(range)]);
   const gross = revenue - total.modal;
 
-  const rasio = await rasioBulan(to || hariIni, hariIni);
-  const perkiraan = rasio.modal || rasio.pengeluaran
-    ? (() => {
-      const modal = Math.round(revenue * (rasio.modal?.ratio || 0));
-      const pengeluaran = Math.round(revenue * (rasio.pengeluaran?.ratio || 0));
-      return {
-        modal_basis_month: rasio.modal?.month || null,
-        expenses_basis_month: rasio.pengeluaran?.month || null,
-        modal,
-        expenses: pengeluaran,
-        gross_profit: revenue - modal,
-        net_profit: revenue - modal - pengeluaran,
-      };
-    })()
+  const rasio = await rasioModal(to || hariIni, hariIni);
+  const modalPerkiraan = rasio ? Math.round(revenue * rasio.ratio) : 0;
+  const perkiraan = rasio
+    ? { modal_basis_month: rasio.month, modal: modalPerkiraan, gross_profit: revenue - modalPerkiraan }
     : null;
 
   return {

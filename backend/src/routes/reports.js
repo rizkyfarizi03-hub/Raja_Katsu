@@ -8,7 +8,6 @@ import { buildFilter } from './transactions.js';
 import { jakartaNow } from './orders.js';
 import { getInsights } from '../services/insights.js';
 import { hitungLaba, labaPerKategori } from '../services/laba.js';
-import { buildReportWorkbook } from '../services/laporan-excel.js';
 import { getStockForecast } from '../services/stock-forecast.js';
 
 const router = Router();
@@ -101,16 +100,6 @@ router.get('/insights', validate(rangeQuery, 'query'), wrap(async (req, res) => 
 // Prediksi kebutuhan stok harian (pesanan reguler <= 10 porsi) dari model ONNX di ai-service
 router.get('/stock-forecast', validate(stockForecastQuery, 'query'), wrap(async (req, res) => {
   res.json({ status: 'success', data: await getStockForecast(req.validQuery) });
-}));
-
-// Laporan Excel untuk pemilik: ringkasan, per hari, per menu, per cara bayar, pengeluaran
-router.get('/export', validate(rangeQuery, 'query'), wrap(async (req, res) => {
-  const { from, to } = req.validQuery;
-  const { date: hariIni } = await jakartaNow();
-  const buffer = await buildReportWorkbook({ from, to }, hariIni);
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', `attachment; filename="laporan_raja_katsu_${from || 'awal'}_${to || 'akhir'}.xlsx"`);
-  res.send(Buffer.from(buffer));
 }));
 
 export default router;

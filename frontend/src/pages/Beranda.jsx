@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import api, { errorMessage, photoUrl } from '../lib/api';
+import api, { photoUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
 import { addDays, angka, bulanTahun, CARA_BAYAR, eachDay, hariTanggal, isoDate, jam, monthRange, namaHari, rupiah, sapaan, singkat, tanggal, tanggalPendek } from '../lib/format';
-import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segmented, Spinner } from '../components/ui';
+import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segmented } from '../components/ui';
 import RincianPesanan from '../components/RincianPesanan';
 import { TombolAsisten } from '../components/Asisten';
-import WawasanPenjualan from '../components/Wawasan';
-import PrediksiStok from '../components/PrediksiStok';
 
 const MODE = [
   { value: 'hari', label: 'Hari' },
@@ -86,86 +83,87 @@ function BarisLaba({ label, children }) {
   return (
     <p className="flex items-center justify-between gap-3 py-2 text-[15px]">
       <span>{label}</span>
-      <span className="font-display text-lg font-bold">{children}</span>
+      <span className="shrink-0 whitespace-nowrap font-display text-lg font-bold">{children}</span>
     </p>
   );
 }
 
-// Angka asli dipakai untuk tampilan Bulan. Untuk Hari/Minggu dipakai perkiraan dari rasio modal dan
-// pengeluaran per bulan, karena belanja dan gaji tidak dicatat setiap hari.
+// Tampilan Bulan: hitungan lengkap dari catatan asli (uang masuk, modal, laba kotor, biaya operasional, laba bersih).
+// Tampilan Hari/Minggu: hanya perkiraan modal dan laba kotor. Modal ikut naik-turun dengan penjualan, jadi wajar
+// diperkirakan per hari; gaji, sewa, dan biaya bulanan lain dibayar per bulan, jadi laba bersih hanya dihitung per bulan.
 export function HitunganLaba({ s, periode, bulanan, keBulan }) {
-  const e = s.estimate;
-  const pakai = bulanan ? s : e;
   // Rupiah dengan tanda minus di depan, misalnya −Rp9.760.500
   const rp = (n) => (n < 0 ? `−${rupiah(-n)}` : rupiah(n));
-  const kosong = bulanan ? !s.modal && !s.expenses : !e;
-  const bersih = pakai?.net_profit ?? 0;
-  const label = (teks) => (bulanan ? teks : `Perkiraan ${teks.toLowerCase()}`);
+  if (!bulanan) {
+    const e = s.estimate;
+    return (
+      <div className="card p-5 sm:p-7">
+        <h2 className="mb-2 text-[15px] text-saus-2">Hitungan laba {periode}</h2>
+        <BarisLaba label="Uang masuk">{rupiah(s.revenue)}</BarisLaba>
+        {e ? (
+          <>
+            <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">Perkiraan modal (bahan, kemasan)</Link>}>− {rupiah(e.modal)}</BarisLaba>
+            <div className="my-2 border-t-2 border-saus" />
+            <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+              <span className={`text-[17px] font-bold ${e.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>
+                {e.gross_profit < 0 ? 'Perkiraan rugi kotor' : 'Perkiraan laba kotor'}
+              </span>
+              <span className={`font-display text-[36px] font-black leading-none sm:text-[40px] ${e.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>
+                {rupiah(Math.abs(e.gross_profit))}
+              </span>
+            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-saus-2">
+              Modal diperkirakan dari pola {bulanTahun(`${e.modal_basis_month}-01`)}, karena belanja tidak dicatat setiap hari.
+              {s.modal > 0 && <> Belanja yang dicatat {periode}: {rupiah(s.modal)}.</>}
+            </p>
+          </>
+        ) : (
+          <p className="mt-3 rounded-[14px] bg-panko-muda px-4 py-3 text-sm leading-relaxed">
+            Perkiraan laba kotor belum bisa dihitung. Perkiraan butuh satu bulan yang sudah selesai dengan penjualan
+            minimal 7 hari dan catatan modal.
+            {s.modal > 0 && <> Belanja yang dicatat {periode}: {rupiah(s.modal)}.</>}
+          </p>
+        )}
+        <p className="mt-4 rounded-[14px] bg-kubis px-4 py-3 text-sm leading-relaxed">
+          Gaji, sewa, listrik, dan gas dibayar per bulan, jadi <b>laba bersih dihitung per bulan</b>.{' '}
+          <button className="tautan cursor-pointer" onClick={keBulan}>Lihat laba bulan ini</button>
+        </p>
+      </div>
+    );
+  }
 
+  const kosong = !s.modal && !s.expenses;
+  const bersih = s.net_profit;
   return (
     <div className="card p-5 sm:p-7">
       <h2 className="mb-2 text-[15px] text-saus-2">Hitungan laba {periode}</h2>
       <BarisLaba label="Uang masuk">{rupiah(s.revenue)}</BarisLaba>
       {kosong ? (
         <p className="mt-3 rounded-[14px] bg-panko-muda px-4 py-3 text-sm leading-relaxed">
-          {bulanan ? 'Belum ada modal dan pengeluaran yang dicatat bulan ini.' : 'Belum ada modal dan pengeluaran yang dicatat.'}{' '}
+          Belum ada modal dan pengeluaran yang dicatat bulan ini.{' '}
           Catat belanja bahan, gaji, listrik, gas, dan sewa di <Link to="/riwayat?tab=pengeluaran" className="tautan">Riwayat, tab Pengeluaran</Link> supaya laba bisa dihitung.
         </p>
       ) : (
         <>
-          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">{label('Modal (bahan, kemasan)')}</Link>}>− {rupiah(pakai.modal)}</BarisLaba>
+          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">Modal (bahan, kemasan)</Link>}>− {rupiah(s.modal)}</BarisLaba>
           <div className="my-2 border-t-2 border-saus" />
-          <BarisLaba label={<span className={`font-bold ${pakai.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>{label(pakai.gross_profit < 0 ? 'Rugi kotor' : 'Laba kotor')}</span>}>
-            <span className={pakai.gross_profit < 0 ? 'text-ume' : ''}>{rp(pakai.gross_profit)}</span>
+          <BarisLaba label={<span className={`font-bold ${s.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>{s.gross_profit < 0 ? 'Rugi kotor' : 'Laba kotor'}</span>}>
+            <span className={s.gross_profit < 0 ? 'text-ume' : ''}>{rp(s.gross_profit)}</span>
           </BarisLaba>
-          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">{label('Biaya operasional')}</Link>}>− {rupiah(pakai.expenses)}</BarisLaba>
+          <BarisLaba label={<Link to="/riwayat?tab=pengeluaran" className="tautan">Biaya operasional</Link>}>− {rupiah(s.expenses)}</BarisLaba>
           <div className="my-2 border-t-2 border-saus" />
           <p className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-            <span className={`text-[17px] font-bold ${bersih < 0 ? 'text-ume' : 'text-daun'}`}>{label(bersih < 0 ? 'Rugi bersih' : 'Laba bersih')}</span>
+            <span className={`text-[17px] font-bold ${bersih < 0 ? 'text-ume' : 'text-daun'}`}>{bersih < 0 ? 'Rugi bersih' : 'Laba bersih'}</span>
             <span className={`font-display text-[36px] font-black leading-none sm:text-[40px] ${bersih < 0 ? 'text-ume' : 'text-daun'}`}>
               {rupiah(Math.abs(bersih))}
             </span>
           </p>
           <p className="mt-2 text-[13px] leading-relaxed text-saus-2">
-            {bulanan ? (
-              <>
-                Dari belanja dan pengeluaran yang dicatat bulan ini.
-                {s.month_in_progress && ' Bulan ini belum selesai: gaji dan sewa sebulan mungkin sudah dicatat, tapi uang masuknya baru sampai hari ini.'}
-              </>
-            ) : (
-              <>
-                Perkiraan memakai perbandingan modal dan pengeluaran dengan uang masuk
-                {e.modal_basis_month ? ` bulan ${bulanTahun(`${e.modal_basis_month}-01`)}` : ''}, karena belanja dan gaji tidak dicatat setiap hari.
-                {(s.modal > 0 || s.expenses > 0) && <> Yang dicatat {periode}: modal {rupiah(s.modal)}, pengeluaran {rupiah(s.expenses)}.</>}{' '}
-                <button className="tautan cursor-pointer" onClick={keBulan}>Lihat angka bulanan</button>
-              </>
-            )}
+            Dari belanja dan pengeluaran yang dicatat bulan ini.
+            {s.month_in_progress && ' Bulan ini belum selesai: gaji dan sewa sebulan mungkin sudah dicatat, tapi uang masuknya baru sampai hari ini.'}
           </p>
         </>
       )}
-    </div>
-  );
-}
-
-// Laba kotor per kategori menu (tampilan Bulan). Muncul kalau ada modal yang dicatat.
-function LabaKategori({ rows, periode }) {
-  const max = Math.max(...rows.map((r) => Math.abs(r.gross_profit)), 1);
-  return (
-    <div className="card p-5 sm:p-7">
-      <h2 className="text-[17px] font-bold">Laba kotor per kategori {periode}</h2>
-      <p className="mb-4 text-[13px] text-saus-3">Modal untuk semua menu dibagi sesuai uang masuk tiap kategori.</p>
-      <ul className="space-y-3">
-        {rows.map((r) => (
-          <li key={r.category} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
-            <span className="font-semibold">{r.category}</span>
-            <span className={`text-right font-bold ${r.gross_profit < 0 ? 'text-ume' : 'text-daun'}`}>{rupiah(r.gross_profit)}</span>
-            <span className="col-span-2 h-2.5 rounded-full bg-garis">
-              <span className={`block h-2.5 rounded-full ${r.gross_profit < 0 ? 'bg-ume' : 'bg-daun'}`} style={{ width: `${(Math.abs(r.gross_profit) / max) * 100}%` }} />
-            </span>
-            <span className="col-span-2 text-[13px] text-saus-3">Uang masuk {rupiah(r.revenue)}, modal {rupiah(r.modal)}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -200,26 +198,6 @@ export default function Beranda() {
     };
   }, [mode, date]);
 
-  // Unduh laporan Excel untuk periode yang sedang dilihat
-  const [mengunduh, setMengunduh] = useState(false);
-  const unduhLaporan = async () => {
-    setMengunduh(true);
-    try {
-      const res = await api.get('/reports/export', { params: range, responseType: 'blob' });
-      const url = URL.createObjectURL(res.data);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `laporan_raja_katsu_${range.from}_${range.to}.xlsx`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success('Laporan Excel diunduh');
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setMengunduh(false);
-    }
-  };
-
   const periode =
     mode === 'hari' ? (date === today ? 'hari ini' : tanggal(date)) : mode === 'minggu' ? '7 hari terakhir' : bulanTahun(date);
   const d = dash.data;
@@ -251,10 +229,6 @@ export default function Beranda() {
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Segmented options={MODE} value={mode} onChange={setMode} />
           {pilihTanggal}
-          <button className="chip gap-2 px-3.5" onClick={unduhLaporan} disabled={mengunduh} aria-label={`Unduh laporan ${periode} (Excel)`}>
-            {mengunduh ? <Spinner /> : <Icon name="download" size={18} />}
-            <span className="hidden sm:inline">{mengunduh ? 'Menyiapkan...' : 'Unduh laporan'}</span>
-          </button>
           <TombolAsisten className="ml-1 hidden sm:inline-flex" />
           <Link to="/penjualan" className="btn-primary hidden sm:inline-flex">
             <Icon name="cart" /> Catat penjualan
@@ -335,10 +309,6 @@ export default function Beranda() {
                 </div>
               </div>
 
-              {mode === 'bulan' && d.summary.modal > 0 && d.summary.by_category.length > 1 && (
-                <LabaKategori rows={d.summary.by_category} periode={periode} />
-              )}
-
               <div className="card px-5 py-5 sm:px-7">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <h2 className="text-[17px] font-bold">Penjualan terakhir</h2>
@@ -367,9 +337,14 @@ export default function Beranda() {
             </>
           )}
 
-          <PrediksiStok />
-
-          <WawasanPenjualan />
+          <Link to="/analisis" className="card flex min-h-16 items-center gap-3 px-5 py-4 hover:bg-kubis/60 sm:px-7">
+            <Icon name="sparkle" className="shrink-0 text-saus-2" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">Prediksi stok dan wawasan penjualan</span>
+              <span className="block text-sm text-saus-2">Ada di halaman Analisis, untuk menyiapkan stok dan membaca pola penjualan.</span>
+            </span>
+            <Icon name="chevR" size={18} className="shrink-0 text-saus-2" />
+          </Link>
         </div>
       )}
 

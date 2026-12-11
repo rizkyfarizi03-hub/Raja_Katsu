@@ -10,6 +10,7 @@ import Produk from './pages/Produk';
 import Pengguna from './pages/Pengguna';
 import Bantuan from './pages/Bantuan';
 import Lainnya from './pages/Lainnya';
+import Analisis from './pages/Analisis';
 
 function Protected({ children }) {
   const { user, checking } = useAuth();
@@ -31,6 +32,7 @@ export default function App() {
         <Route index element={<Admin><Beranda /></Admin>} />
         <Route path="penjualan" element={<Penjualan />} />
         <Route path="riwayat" element={<Riwayat />} />
+        <Route path="analisis" element={<Admin><Analisis /></Admin>} />
         <Route path="menu" element={<Admin><Produk /></Admin>} />
         <Route path="pengeluaran" element={<Navigate to="/riwayat?tab=pengeluaran" replace />} />
         <Route path="pengguna" element={<Admin><Pengguna /></Admin>} />

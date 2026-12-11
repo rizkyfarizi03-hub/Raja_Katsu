@@ -41,8 +41,18 @@ const ADMIN = [
       'Pilih Hari, Minggu, atau Bulan, lalu pilih tanggalnya.',
       'Uang masuk adalah total penjualan.',
       'Laba kotor adalah uang masuk dikurangi modal (belanja bahan dan kemasan). Laba bersih adalah laba kotor dikurangi biaya operasional (gaji, listrik, gas, sewa).',
-      'Pilih Bulan untuk melihat laba dari catatan asli. Di Hari dan Minggu, laba berupa perkiraan, karena belanja dan gaji tidak dicatat setiap hari.',
+      'Laba bersih dihitung per bulan, karena gaji, sewa, listrik, dan gas dibayar bulanan. Pilih Bulan untuk melihatnya dari catatan asli.',
+      'Di Hari dan Minggu hanya ada perkiraan laba kotor: modal diperkirakan dari pola bulan sebelumnya yang datanya cukup, karena belanja tidak dicatat setiap hari.',
       'Garis berwarna di bawah uang masuk menunjukkan berapa yang tunai dan berapa yang masuk rekening.',
+    ],
+  },
+  {
+    judul: 'Membaca Analisis',
+    langkah: [
+      'Buka Analisis. Isinya untuk perencanaan, dan tiap bagian punya periodenya sendiri, terpisah dari tanggal di Beranda.',
+      'Prediksi kebutuhan stok menyarankan berapa porsi yang perlu disiapkan untuk besok, 7 hari, atau 14 hari ke depan. Angkanya sudah termasuk cadangan. Tekan Lihat rincian untuk melihat per kategori dan per menu.',
+      'Wawasan penjualan menunjukkan hari yang paling ramai dan sepi, menu yang kurang laku, dan pesanan besar.',
+      'Laba kotor per kategori menunjukkan kategori menu mana yang paling menguntungkan dalam satu bulan.',
     ],
   },
   {
@@ -53,14 +63,6 @@ const ADMIN = [
       'Bahan dan Kemasan dihitung sebagai modal (mengurangi laba kotor). Gaji, Listrik, Gas, Sewa, dan Lainnya dihitung sebagai biaya operasional (mengurangi laba bersih).',
       'Untuk Bahan dan Kemasan, boleh pilih untuk kategori menu apa (misalnya Minuman), atau biarkan Semua menu.',
       'Belanja boleh dicatat setiap kali belanja. Gaji dan sewa boleh dicatat sekali sebulan dengan totalnya. Salah isi? Tekan barisnya untuk mengubah atau menghapus.',
-    ],
-  },
-  {
-    judul: 'Mengunduh laporan',
-    langkah: [
-      'Di Beranda, pilih Hari, Minggu, atau Bulan, lalu pilih tanggalnya.',
-      'Tekan Unduh laporan. File Excel berisi ringkasan laba, uang masuk per hari, per menu, per kategori, per cara bayar, serta daftar modal dan pengeluaran.',
-      'File bisa dibuka di Excel atau Google Sheets, lalu dicetak atau dikirim.',
     ],
   },
   {

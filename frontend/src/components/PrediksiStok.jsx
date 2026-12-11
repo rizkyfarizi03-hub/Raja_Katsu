@@ -12,24 +12,6 @@ const PRESET = [
 
 const MAX_DAYS = 31;
 
-function IkonBintangAI() {
-  return (
-    <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <defs>
-        <linearGradient id="gemini-sparkle-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#4285F4" />
-          <stop offset="50%" stopColor="#9B72CB" />
-          <stop offset="100%" stopColor="#D96570" />
-        </linearGradient>
-      </defs>
-      <path
-        fill="url(#gemini-sparkle-grad)"
-        d="M12 2C12.7 7.6 16.4 11.3 22 12C16.4 12.7 12.7 16.4 12 22C11.3 16.4 7.6 12.7 2 12C7.6 11.3 11.3 7.6 12 2Z"
-      />
-    </svg>
-  );
-}
-
 const diffDays = (from, to) => {
   const a = new Date(`${from}T00:00:00Z`);
   const b = new Date(`${to}T00:00:00Z`);
@@ -62,7 +44,7 @@ function GrafikProyeksi({ data, kategoriAktif, onResetKategori }) {
           <h3 className="text-[15px] font-bold">
             Proyeksi stok {items.length} hari {kategoriAktif ? `· ${kategoriAktif}` : ''}
           </h3>
-          <p className="text-xs text-saus-3">Saran stok aman harian (pesanan reguler ≤10 porsi)</p>
+          <p className="text-xs text-saus-3">Saran stok per hari, sudah termasuk cadangan</p>
         </div>
         <div className="flex items-center gap-2">
           {kategoriAktif && (
@@ -110,7 +92,7 @@ function GrafikProyeksi({ data, kategoriAktif, onResetKategori }) {
                     <span className={`pointer-events-none absolute bottom-full z-10 mb-2 whitespace-nowrap rounded-lg bg-saus px-3 py-1.5 text-left text-nasi shadow-lg ${posisi}`}>
                       <span className="block text-xs">{d.day_name}, {tanggalPendek(d.date)}</span>
                       <span className="block text-sm font-bold">Saran stok: {angka(d.recommended_stock)} porsi</span>
-                      <span className="block text-[11px] text-garis">Prediksi dasar: {angka(Math.round(d.predicted_units))} porsi</span>
+                      <span className="block text-[11px] text-garis">Tanpa cadangan: {angka(Math.round(d.predicted_units))} porsi</span>
                     </span>
                   )}
                 </div>
@@ -154,6 +136,7 @@ export default function PrediksiStok() {
   const [kategoriAktif, setKategoriAktif] = useState('');
   const [cari, setCari] = useState('');
   const [tampilSemua, setTampilSemua] = useState(false);
+  const [rincian, setRincian] = useState(false);
 
   const pilihPreset = (val) => {
     const p = PRESET.find((x) => x.value === val);
@@ -208,15 +191,15 @@ export default function PrediksiStok() {
     <div className="card p-5 sm:p-7">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-4">
-            <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
               Prediksi kebutuhan stok {forecast.loading && d && <Spinner />}
             </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-linear-to-r from-blue-50 via-purple-50 to-rose-50 px-2.5 py-0.5 text-lg font-semibold text-indigo-700">
-              <IkonBintangAI className="size-8" /> {/* atau w-6 h-6 */}
-              AI prediction
+            <span className="inline-flex items-center gap-1 rounded-full bg-kubis px-2.5 py-0.5 text-[13px] font-semibold text-saus-2">
+              <Icon name="sparkle" size={14} /> Perkiraan AI
             </span>
           </div>
+          <p className="mt-0.5 text-[13px] text-saus-3">Dari penjualan 90 hari terakhir, tanpa pesanan besar (lebih dari 10 porsi).</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented options={PRESET} value={preset} onChange={pilihPreset} />
@@ -241,7 +224,7 @@ export default function PrediksiStok() {
               <p className="text-xs font-semibold text-saus-2">Total saran stok ({d.summary.days} hari)</p>
               <p className="mt-1 font-display text-2xl font-black text-saus">{angka(d.summary.total_recommended_stock)} porsi</p>
               <p className="mt-0.5 text-xs text-saus-2">
-                Prediksi dasar {angka(Math.round(d.summary.total_predicted_units))} porsi · rata-rata {angka(d.summary.avg_daily_recommended)}/hari
+                Rata-rata {angka(d.summary.avg_daily_recommended)} porsi per hari, sudah termasuk cadangan
               </p>
             </div>
             <div className="rounded-2xl bg-kubis px-4 py-3.5">
@@ -250,14 +233,14 @@ export default function PrediksiStok() {
                 {d.summary.peak_day.day_name}, {tanggalPendek(d.summary.peak_day.date)}
               </p>
               <p className="mt-0.5 text-xs text-saus-2">
-                Saran {angka(d.summary.peak_day.recommended_stock)} porsi (prediksi {angka(Math.round(d.summary.peak_day.predicted_units))})
+                Siapkan {angka(d.summary.peak_day.recommended_stock)} porsi
               </p>
             </div>
             <div className="rounded-2xl bg-daun-muda px-4 py-3.5">
               <p className="text-xs font-semibold text-saus-2">Kategori tertinggi</p>
               <p className="mt-1 font-display text-2xl font-black text-saus">{d.summary.top_category.category}</p>
               <p className="mt-0.5 text-xs text-saus-2">
-                {angka(d.summary.top_category.total_recommended_stock)} porsi · {d.summary.top_product.product_name} teratas
+                {angka(d.summary.top_category.total_recommended_stock)} porsi, terbanyak {d.summary.top_product.product_name}
               </p>
             </div>
           </div>
@@ -271,7 +254,13 @@ export default function PrediksiStok() {
             />
           )}
 
+          <button type="button" className="btn-ghost w-full" onClick={() => setRincian((v) => !v)} aria-expanded={rincian}>
+            {rincian ? 'Sembunyikan rincian' : 'Lihat rincian per kategori dan menu'}
+            <Icon name="chevD" size={18} className={rincian ? 'rotate-180' : ''} />
+          </button>
+
           {/* Rincian per kategori dan per menu */}
+          {rincian && (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-8">
             {/* Per kategori */}
             <div>
@@ -307,9 +296,7 @@ export default function PrediksiStok() {
                         </div>
                         <p className="mt-1 flex justify-between text-xs text-saus-3">
                           <span>{c.product_count} menu · rata-rata {angka(c.avg_daily_recommended)}/hari</span>
-                          <span>
-                            Klik untuk melihat detail produk
-                          </span>
+                          <span>{aktif ? 'Ditampilkan di daftar menu' : 'Lihat menunya'}</span>
                         </p>
                       </button>
                     </li>
@@ -350,10 +337,10 @@ export default function PrediksiStok() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold leading-snug">{m.product_name}</span>
-                            {m.is_fallback && <Badge tone="panko">Menu baru</Badge>}
+                            {m.is_fallback && <Badge tone="panko">Belum ada penjualan</Badge>}
                           </div>
                           <p className="text-xs text-saus-3">
-                            {m.category} · hist {angka(m.recent_daily_avg)}/hari · prediksi {angka(Math.round(m.total_predicted_units))} porsi
+                            {m.category}, biasanya terjual {angka(m.recent_daily_avg)} per hari
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -375,6 +362,7 @@ export default function PrediksiStok() {
               )}
             </div>
           </div>
+          )}
         </div>
       )}
     </div>
