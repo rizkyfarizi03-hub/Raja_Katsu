@@ -8,6 +8,7 @@ from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field
 
 from config import settings
+from forecast import StockForecaster
 
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -95,6 +96,33 @@ class BusinessContext(BaseModel):
     sources: list[str] = Field(max_length=5)
     # Wawasan penjualan (pola hari, menu kurang laku, pesanan besar, menu andalan) dari GET /reports/insights
     insights: dict[str, Any] | None = None
+    # Ringkasan prediksi stok harian (pesanan reguler <= 10 porsi) dari model ONNX
+    stock_forecast: dict[str, Any] | None = None
+
+
+class ForecastProduct(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: int = Field(gt=0)
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(min_length=1, max_length=60)
+
+
+class ForecastHistoryItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    product_id: int = Field(gt=0)
+    units_sold: int = Field(ge=0)
+
+
+class StockForecastRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    from_date: str = Field(alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$")
+    to_date: str = Field(alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$")
+    products: list[ForecastProduct] = Field(min_length=1, max_length=500)
+    daily_history: list[ForecastHistoryItem] = Field(min_length=1, max_length=50000)
 
 
 class ChatRequest(BaseModel):
@@ -114,6 +142,10 @@ class ChatResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.gemini = genai.Client(api_key=settings.gemini_api_key).aio if settings.gemini_api_key else None
+    try:
+        app.state.forecaster = StockForecaster()
+    except FileNotFoundError:
+        app.state.forecaster = None
     yield
     if app.state.gemini is not None:
         await app.state.gemini.aclose()
@@ -130,7 +162,23 @@ def cek_kunci(authorization: str | None = Header(default=None)) -> None:
 
 @app.get("/health")
 async def health() -> dict[str, bool]:
-    return {"ok": True}
+    return {"ok": True, "stock_model_loaded": app.state.forecaster is not None}
+
+
+@app.post("/predict-stock", dependencies=[Depends(cek_kunci)])
+async def predict_stock(payload: StockForecastRequest) -> dict[str, Any]:
+    forecaster: StockForecaster | None = app.state.forecaster
+    if forecaster is None:
+        raise HTTPException(status_code=503, detail="Model prediksi stok ONNX belum tersedia.")
+    try:
+        return forecaster.predict(
+            from_str=payload.from_date,
+            to_str=payload.to_date,
+            products=[p.model_dump() for p in payload.products],
+            daily_history=[h.model_dump() for h in payload.daily_history],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/", response_model=ChatResponse, dependencies=[Depends(cek_kunci)])

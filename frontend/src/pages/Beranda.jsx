@@ -9,6 +9,7 @@ import { Badge, bukaPilihan, Empty, ErrorState, FotoMenu, Icon, Loading, Segment
 import RincianPesanan from '../components/RincianPesanan';
 import { TombolAsisten } from '../components/Asisten';
 import WawasanPenjualan from '../components/Wawasan';
+import PrediksiStok from '../components/PrediksiStok';
 
 const MODE = [
   { value: 'hari', label: 'Hari' },
@@ -365,6 +366,8 @@ export default function Beranda() {
               </div>
             </>
           )}
+
+          <PrediksiStok />
 
           <WawasanPenjualan />
         </div>

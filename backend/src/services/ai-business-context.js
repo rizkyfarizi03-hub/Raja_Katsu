@@ -2,6 +2,7 @@ import { query } from '../db.js';
 import { AppError } from '../middleware/error.js';
 import { getInsights } from './insights.js';
 import { hitungLaba } from './laba.js';
+import { getStockForecast, shiftDate } from './stock-forecast.js';
 
 const METHODS = ['Cash', 'QRIS', 'Transfer'];
 const MONTHS = {
@@ -10,17 +11,12 @@ const MONTHS = {
   september: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12,
 };
 const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|untung|rugi|modal|pengeluaran|biaya|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa)\b/i;
+const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|untung|rugi|modal|pengeluaran|biaya|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa|stok|persediaan|prediksi|ramalan|forecast|siapkan|besok)\b/i;
+const STOCK_QUESTION = /\b(stok|persediaan|prediksi|ramalan|forecast|siapkan)\b/i;
 const EXPLICIT_RANGE = /(\d{4}-\d{2}-\d{2})\s+(?:sampai|hingga|s\/d|s\.d\.|to)\s+(\d{4}-\d{2}-\d{2})/i;
 const SINGLE_ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const SINGLE_LOCAL_DATE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/;
 const SINGLE_NAMED_DATE = /\b(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|agt|september|sep|oktober|okt|november|nov|desember|des)\s+(\d{4})\b/i;
-
-const shiftDate = (date, days) => {
-  const shifted = new Date(`${date}T00:00:00Z`);
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted.toISOString().slice(0, 10);
-};
 
 const isValidDate = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -147,6 +143,36 @@ export const buildAiBusinessContext = async (question) => {
   const orders = number(totals.orders);
   const byMethod = new Map(paymentResult.rows.map((row) => [row.payment_method, row]));
 
+  let stockForecast = null;
+  if (STOCK_QUESTION.test(question) && process.env.AI_API_URL) {
+    const rawForecast = await getStockForecast({}).catch(() => null);
+    if (rawForecast?.connected && rawForecast?.has_history) {
+      stockForecast = {
+        summary: rawForecast.summary,
+        by_category: rawForecast.by_category?.map(({ category, total_predicted_units, total_recommended_stock, avg_daily_recommended }) => ({
+          category,
+          total_predicted_units,
+          total_recommended_stock,
+          avg_daily_recommended,
+        })),
+        top_products: rawForecast.by_product?.slice(0, 10).map(({ product_name, category, total_predicted_units, total_recommended_stock, avg_daily_recommended }) => ({
+          product_name,
+          category,
+          total_predicted_units,
+          total_recommended_stock,
+          avg_daily_recommended,
+        })),
+        daily_totals: rawForecast.daily_totals?.map(({ date, day_name, predicted_units, recommended_stock }) => ({
+          date,
+          day_name,
+          predicted_units,
+          recommended_stock,
+        })),
+        model_info: rawForecast.model_info,
+      };
+    }
+  }
+
   return {
     data_status: 'available',
     has_sales: orders > 0,
@@ -180,7 +206,9 @@ export const buildAiBusinessContext = async (question) => {
       'GET /api/v1/reports/top-products',
       'GET /api/v1/reports/by-payment',
       'GET /api/v1/reports/insights',
+      ...(stockForecast ? ['GET /api/v1/reports/stock-forecast'] : []),
     ],
     insights,
+    ...(stockForecast ? { stock_forecast: stockForecast } : {}),
   };
 };

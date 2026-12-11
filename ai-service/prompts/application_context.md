@@ -31,6 +31,7 @@ Dashboard menampilkan:
 - rekap metode pembayaran
 - produk terlaris
 - wawasan penjualan dari hasil analisis tim Data Science
+- prediksi kebutuhan stok pesanan reguler (<= 10 porsi) menggunakan model ONNX Per Kategori x 7 Hari yang didisagregasi ke tampilan harian dan per menu, lengkap dengan grafik proyeksi dan filter rentang tanggal (khusus admin)
 
 Modal dicatat per belanja, bukan per porsi, sehingga laba tidak dihitung per menu.
 Laba paling tepat dilihat per bulan. Untuk hari dan minggu, dashboard menampilkan perkiraan laba

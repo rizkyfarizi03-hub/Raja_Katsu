@@ -120,6 +120,8 @@ export const transactionQuery = Joi.object({
 
 export const rangeQuery = Joi.object(range);
 
+export const stockForecastQuery = Joi.object(range);
+
 export const trendQuery = Joi.object({
   ...range,
   group: Joi.string().valid('day', 'month').default('day'),

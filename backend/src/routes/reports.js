@@ -3,12 +3,13 @@ import { query } from '../db.js';
 import { wrap } from '../middleware/error.js';
 import { requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { rangeQuery, topQuery, trendQuery } from '../validators/schemas.js';
+import { rangeQuery, stockForecastQuery, topQuery, trendQuery } from '../validators/schemas.js';
 import { buildFilter } from './transactions.js';
 import { jakartaNow } from './orders.js';
 import { getInsights } from '../services/insights.js';
 import { hitungLaba, labaPerKategori } from '../services/laba.js';
 import { buildReportWorkbook } from '../services/laporan-excel.js';
+import { getStockForecast } from '../services/stock-forecast.js';
 
 const router = Router();
 
@@ -95,6 +96,11 @@ router.get('/top-products', validate(topQuery, 'query'), wrap(async (req, res) =
 // Wawasan penjualan dari hasil analisis tim DS: pola hari, menu kurang laku, pesanan besar, menu andalan
 router.get('/insights', validate(rangeQuery, 'query'), wrap(async (req, res) => {
   res.json({ status: 'success', data: await getInsights(req.validQuery) });
+}));
+
+// Prediksi kebutuhan stok harian (pesanan reguler <= 10 porsi) dari model ONNX di ai-service
+router.get('/stock-forecast', validate(stockForecastQuery, 'query'), wrap(async (req, res) => {
+  res.json({ status: 'success', data: await getStockForecast(req.validQuery) });
 }));
 
 // Laporan Excel untuk pemilik: ringkasan, per hari, per menu, per cara bayar, pengeluaran

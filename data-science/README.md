@@ -12,6 +12,7 @@ Hasil analisis data (EDA) oleh tim Data Science ABK Capstone:
 | `EDA_Transaksi_Catering_Revisi.ipynb` | Notebook analisis: data wrangling, analisis, temuan, dan rekomendasi |
 | `RingkasanEDA.xlsx` | Ringkasan hasil analisis dalam bentuk tabel, siap dipakai di Excel atau Power BI. Panduan tiap sheet ada di sheet `Cara_Pakai` |
 | `menu_data.csv`, `menu_data.json` | Daftar 55 menu Raja Katsu (kategori, varian, ukuran, harga) dari foto menu. Dipakai notebook untuk mencocokkan nama, kategori, dan harga di data transaksi |
+| `Stock_Forecasting_Raja_Katsu.ipynb` | Notebook pelatihan, benchmark lintas keluarga model (Classical TS, Linear/Ridge, Tree Ensemble, Deep Learning), dan ekspor model terbaik ke ONNX untuk prediksi stok Per Kategori × 7 Hari |
 
 ## Pertanyaan bisnis (smart question)
 
@@ -57,6 +58,14 @@ Temuan tambahan dan rekomendasi lengkap ada di bagian akhir notebook.
    ```
 
    Sel terakhir akan membuat ulang file `RingkasanEDA.xlsx`.
+
+## Model Prediksi Stok (ONNX)
+
+Notebook `Stock_Forecasting_Raja_Katsu.ipynb` melatih model prediksi kebutuhan stok khusus pesanan reguler (`Units_Sold <= 10`) pada target **Per Kategori × 7 Hari** menggunakan 24 fitur (`category_7d_24`) tanpa kebocoran fitur:
+
+- **Periode data**: latih `2025-02-26..2026-08-31`, uji `2026-09-01..2026-10-31`.
+- **Pemenang ONNX**: `Ridge (alpha=300.0)` dengan metrik uji `Test R² = 0.9218`, `Weekly R² = 0.9197`, `Cat 7d Acc = 83.59%`, `Total 7d Acc = 91.89%`, `MAE = 14.74`, `RMSE = 20.44`, dan selisih konversi ONNX `onnx_max_abs_diff = 3.052e-05`.
+- **Artefak untuk produksi**: hasil ekspor `stock_model.onnx` dan `model_metadata.json` disimpan ke `ai-service/models/` untuk dijalankan oleh `ai-service/forecast.py` (disagregasi ke proyeksi harian dan per menu).
 
 ## Catatan
 
