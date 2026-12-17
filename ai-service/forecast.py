@@ -50,7 +50,15 @@ class StockForecaster:
         if not onnx_path.exists() or not meta_path.exists():
             raise FileNotFoundError("File model ONNX atau metadata tidak ditemukan.")
         self.meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
-        self.session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+        sess_options = ort.SessionOptions()
+        sess_options.intra_op_num_threads = 1
+        sess_options.inter_op_num_threads = 1
+        sess_options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        self.session = ort.InferenceSession(
+            str(onnx_path),
+            sess_options=sess_options,
+            providers=["CPUExecutionProvider"],
+        )
         self.input_name: str = self.meta.get("onnx_input_name") or self.session.get_inputs()[0].name
         self.output_name: str = self.meta.get("onnx_output_name") or self.session.get_outputs()[0].name
         self.safety_z: float = float(self.meta.get("safety_z", 0.5))

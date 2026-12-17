@@ -139,16 +139,33 @@ class ChatResponse(BaseModel):
     source: Literal["business_context", "sales_data", "analysis", "unknown"]
 
 
+def _get_forecaster(fastapi_app: FastAPI) -> StockForecaster | None:
+    if not hasattr(fastapi_app.state, "forecaster"):
+        try:
+            fastapi_app.state.forecaster = StockForecaster()
+        except FileNotFoundError:
+            fastapi_app.state.forecaster = None
+    return fastapi_app.state.forecaster
+
+
+def _get_gemini(fastapi_app: FastAPI):
+    if not hasattr(fastapi_app.state, "gemini"):
+        fastapi_app.state.gemini = (
+            genai.Client(api_key=settings.gemini_api_key).aio
+            if settings.gemini_api_key
+            else None
+        )
+    return fastapi_app.state.gemini
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.gemini = genai.Client(api_key=settings.gemini_api_key).aio if settings.gemini_api_key else None
-    try:
-        app.state.forecaster = StockForecaster()
-    except FileNotFoundError:
-        app.state.forecaster = None
+    _get_gemini(app)
+    _get_forecaster(app)
     yield
-    if app.state.gemini is not None:
-        await app.state.gemini.aclose()
+    gemini = getattr(app.state, "gemini", None)
+    if gemini is not None:
+        await gemini.aclose()
 
 
 app = FastAPI(title="Raja Katsu AI Service", lifespan=lifespan)
@@ -162,12 +179,12 @@ def cek_kunci(authorization: str | None = Header(default=None)) -> None:
 
 @app.get("/health")
 async def health() -> dict[str, bool]:
-    return {"ok": True, "stock_model_loaded": app.state.forecaster is not None}
+    return {"ok": True, "stock_model_loaded": _get_forecaster(app) is not None}
 
 
 @app.post("/predict-stock", dependencies=[Depends(cek_kunci)])
 async def predict_stock(payload: StockForecastRequest) -> dict[str, Any]:
-    forecaster: StockForecaster | None = app.state.forecaster
+    forecaster: StockForecaster | None = _get_forecaster(app)
     if forecaster is None:
         raise HTTPException(status_code=503, detail="Model prediksi stok ONNX belum tersedia.")
     try:
@@ -183,7 +200,7 @@ async def predict_stock(payload: StockForecastRequest) -> dict[str, Any]:
 
 @app.post("/", response_model=ChatResponse, dependencies=[Depends(cek_kunci)])
 async def chat(payload: ChatRequest) -> ChatResponse:
-    client = app.state.gemini
+    client = _get_gemini(app)
     if client is None:
         raise HTTPException(status_code=503, detail="Gemini API belum dikonfigurasi.")
 
