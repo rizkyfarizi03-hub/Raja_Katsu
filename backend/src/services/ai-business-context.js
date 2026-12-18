@@ -79,15 +79,15 @@ const getPeriod = (question, today) => {
     return { label: `${MONTH_NAMES[monthNumber - 1]} ${year}`, from, to };
   }
 
-  if (/\b(kemarin|yesterday)\b/.test(text)) {
-    const date = shiftDate(today, -1);
-    return { label: 'kemarin', from: date, to: date };
-  }
   if (/\b(bulan lalu|bulan kemarin|last month)\b/.test(text)) {
     const currentMonth = `${today.slice(0, 7)}-01`;
     const to = shiftDate(currentMonth, -1);
     const from = `${to.slice(0, 7)}-01`;
     return { label: 'bulan lalu', from, to };
+  }
+  if (/\b(kemarin|yesterday)\b/.test(text)) {
+    const date = shiftDate(today, -1);
+    return { label: 'kemarin', from: date, to: date };
   }
   if (/\b(bulan ini|this month|month to date)\b/.test(text)) {
     return { label: 'bulan ini sampai hari ini', from: `${today.slice(0, 7)}-01`, to: today };
