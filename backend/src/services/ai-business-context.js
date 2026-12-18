@@ -17,6 +17,7 @@ const EXPLICIT_RANGE = /(\d{4}-\d{2}-\d{2})\s+(?:sampai|hingga|s\/d|s\.d\.|to)\s
 const SINGLE_ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const SINGLE_LOCAL_DATE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/;
 const SINGLE_NAMED_DATE = /\b(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|agt|september|sep|oktober|okt|november|nov|desember|des)\s+(\d{4})\b/i;
+const NAMED_MONTH = /\b(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|agt|september|sep|oktober|okt|november|nov|desember|des)\b(?:\s+(\d{4}))?/i;
 
 const isValidDate = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -65,11 +66,24 @@ const getPeriod = (question, today) => {
   }
 
   const text = question.toLocaleLowerCase('id-ID');
+  const namedMonth = text.match(NAMED_MONTH);
+  if (namedMonth) {
+    const monthNumber = MONTHS[namedMonth[1].toLocaleLowerCase('id-ID')];
+    const year = Number(namedMonth[2] || today.slice(0, 4));
+    const from = `${year}-${String(monthNumber).padStart(2, '0')}-01`;
+    const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+    const to = monthEnd > today ? today : monthEnd;
+    if (from > today) {
+      throw new AppError(400, 'Periode bulan yang diminta tidak boleh melewati hari ini.');
+    }
+    return { label: `${MONTH_NAMES[monthNumber - 1]} ${year}`, from, to };
+  }
+
   if (/\b(kemarin|yesterday)\b/.test(text)) {
     const date = shiftDate(today, -1);
     return { label: 'kemarin', from: date, to: date };
   }
-  if (/\b(bulan lalu|last month)\b/.test(text)) {
+  if (/\b(bulan lalu|bulan kemarin|last month)\b/.test(text)) {
     const currentMonth = `${today.slice(0, 7)}-01`;
     const to = shiftDate(currentMonth, -1);
     const from = `${to.slice(0, 7)}-01`;
