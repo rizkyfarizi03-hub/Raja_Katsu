@@ -70,10 +70,19 @@ function PanelAsisten({ onClose }) {
     setGagal(null);
     setMengirim(true);
     setTeks('');
-    setPesan((p) => [...p, { id: `sementara-${Date.now()}`, role: 'user', content: pertanyaan }]);
+    setPesan((p) => {
+      const bersih = p.filter((m) => !String(m.id).startsWith('sementara-'));
+      const terakhir = bersih[bersih.length - 1];
+      if (terakhir?.role === 'user' && terakhir.content === pertanyaan) return bersih;
+      return [...bersih, { id: `sementara-${Date.now()}`, role: 'user', content: pertanyaan }];
+    });
     try {
       const { data } = await api.post('/ai/chat', { question: pertanyaan }, { timeout: 90000 });
-      setPesan((p) => [...p.filter((m) => !String(m.id).startsWith('sementara-')), ...data.data.messages]);
+      setPesan((p) => {
+        const baru = data.data.messages;
+        const ids = new Set(baru.map((m) => m.id));
+        return [...p.filter((m) => !String(m.id).startsWith('sementara-') && !ids.has(m.id)), ...baru];
+      });
       setTersambung(data.data.connected);
     } catch (err) {
       setGagal({ pesan: errorMessage(err), pertanyaan });

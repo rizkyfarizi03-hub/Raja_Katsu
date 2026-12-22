@@ -67,11 +67,20 @@ router.get('/chat', wrap(async (req, res) => {
 // Mengirim satu pertanyaan. Pertanyaan selalu disimpan; jawaban disimpan kalau asisten berhasil menjawab.
 router.post('/chat', validate(askSchema), wrap(async (req, res) => {
   const { question } = req.body;
-  const { rows: history } = await query(
-    `SELECT role, content FROM (SELECT role, content, created_at, id FROM ai_history WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 10) x ORDER BY created_at, id`,
+  const { rows: recent } = await query(
+    `SELECT * FROM (SELECT ${FIELDS}, created_at AS t FROM ai_history WHERE user_id = $1 ORDER BY t DESC, id DESC LIMIT 10) x ORDER BY t, id`,
     [req.user.id]
   );
-  const pertanyaan = await simpan(req.user.id, 'user', question);
+  const lastRow = recent[recent.length - 1];
+  const isRetry = Boolean(lastRow && lastRow.role === 'user' && lastRow.content === question);
+  let pertanyaan;
+  if (isRetry) {
+    const { t, ...existing } = lastRow;
+    pertanyaan = existing;
+  } else {
+    pertanyaan = await simpan(req.user.id, 'user', question);
+  }
+  const history = (isRetry ? recent.slice(0, -1) : recent).map(({ role, content }) => ({ role, content }));
   const businessContext = tersambung() ? await buildAiBusinessContext(question) : null;
   const { answer, source } = tersambung()
     ? await tanyaLayananAI(req.user, question, history, businessContext)

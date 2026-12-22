@@ -11,8 +11,8 @@ const MONTHS = {
   september: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12,
 };
 const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|untung|rugi|modal|pengeluaran|biaya|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|paling laku|tren|trend|rekap|bandingkan|meningkat|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa|stok|persediaan|prediksi|ramalan|forecast|siapkan|besok)\b/i;
-const STOCK_QUESTION = /\b(stok|persediaan|prediksi|ramalan|forecast|siapkan)\b/i;
+const DATA_QUESTION = /\b(berapa|omzet|pendapatan|revenue|laba|untung|rugi|modal|pengeluaran|biaya|profit|margin|penjualan|terjual|transaksi|pesanan|porsi|terlaris|laris|laku|paling laku|best\s*s[ae]ll?er|favorit|tren|trend|rekap|bandingkan|meningkat|ditingkatkan|menurun|minggu|bulan|tahun|kemarin|hari ini|ramai|sepi|kurang laku|pesanan besar|katering|promo|wawasan|andalan|hari apa|stok|stock|restock|restok|persediaan|prediksi|ramalan|forecast|siapkan|besok)(?:nya)?\b/i;
+const STOCK_QUESTION = /\b(stok|stock|restock|restok|persediaan|prediksi|ramalan|forecast|siapkan)(?:nya)?\b/i;
 const EXPLICIT_RANGE = /(\d{4}-\d{2}-\d{2})\s+(?:sampai|hingga|s\/d|s\.d\.|to)\s+(\d{4}-\d{2}-\d{2})/i;
 const SINGLE_ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const SINGLE_LOCAL_DATE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/;
